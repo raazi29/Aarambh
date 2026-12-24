@@ -26,7 +26,7 @@ void main(){
 const FRAG = `
 ${COMMON}
 ${SHADOW_GLSL}
-uniform highp sampler2DArray uFoam; uniform float uReflK; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4];
+uniform highp sampler2DArray uFoam; uniform float uReflK; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4]; uniform vec4 uBurstS[4];
 uniform vec3 uBody,uSSS,uBub; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform vec2 uRip; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
 varying vec2 vXZ; varying vec3 vW; varying float vH; varying float vD;
 float linD(float d){ return uNF.z>.5? uNF.x*uNF.y/(d*(uNF.y-uNF.x)+uNF.x) : uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); }
@@ -51,13 +51,16 @@ void main(){
   // storm streaks aligned with the wind
   float stk=texture(uFoamTex,vec2(wuv.x/70.,wuv.y/170.)).b*.6+texture(uFoamTex,vec2(wuv.x/23.,wuv.y/75.)+.3).b*.4; float streak=smoothstep(.62-uWind.w*.28,.86-uWind.w*.25,stk+.10*clamp(vH/max(uHs,.5),-1.,1.))*uWind.w; 
   vec4 t1=texture(uFoamTex,fw/21.), t2=texture(uFoamTex,fw.yx/7.7+.4), t3=texture(uFoamTex,fw/3.1+.17); float web=max(t1.r,t2.r*.8*(.6+.5*t1.a)); float dense=t2.g*.6+t1.g*.4; float far=smoothstep(.12,.7,mj);
-  float lc=clamp(fF.g,0.,1.); lc=max(lc,streak*.62); float lq=pow(lc,.8); float web2=max(web,t3.r*.72+.12*t1.a); float lace=smoothstep(1.0-lq*.52,1.16-lq*.42,web2); lace=mix(lace,lc*lc*.62,far); float fr=clamp(fF.r,0.,1.); float hol=dense*.55+t3.g*.25+t1.r*.34+t2.r*.14; float fz=fr*fr; float solid=smoothstep(1.02-fz*.72,1.42-fz*.78,hol*.72+.42*max(t1.r,t3.r*.9)+.08*t1.a); solid=mix(solid,pow(fr,1.4)*.85,far); float foam=clamp(max(lace*.86*smoothstep(0.,.25,lc),solid),0.,1.); foam=max(foam,streak*.35*far);
+  float lc=smoothstep(.16,1.05,fF.g)*.92; lc=max(lc,streak*.62); float lq=pow(lc,.8); float web2=max(web,t3.r*.72+.12*t1.a); float lace=smoothstep(1.0-lq*.52,1.16-lq*.42,web2); lace=mix(lace,lc*lc*.45,far); float fr=clamp(fF.r,0.,1.); float hol=dense*.55+t3.g*.25+t1.r*.34+t2.r*.14; float fz=fr*fr; float solid=smoothstep(1.10-fz*.74,1.48-fz*.80,hol*.72+.42*max(t1.r,t3.r*.9)+.08*t1.a); solid=mix(solid,pow(fr,1.8)*.62*smoothstep(.18,.62,dense+.25*t1.a),far); float foam=clamp(max(lace*.86*smoothstep(0.,.25,lc),solid),0.,1.); foam=max(foam,streak*.35*far);
   // ship-made foam: a web of thin white veins with open cells, clumped, over milky water
   float wl=clamp(fF.a,0.,1.); float wmilk=0.; if(wl>.004){ float cl=smoothstep(.28,.72,texture(uFoamTex,fw/97.).a*.6+texture(uFoamTex,fw/41.).a*.4); float wq=clamp(pow(wl,.55)*(.30+.95*cl),0.,1.);
     // the web is resampled coarser with distance so its cells never drop below a few pixels
     float kl=max(0.,log2(sqrt(mj*mn)/.055+1e-4)-1.); float k0=floor(kl), kf=smoothstep(.25,.75,kl-k0); float s0=34.*exp2(k0*.8), s1=34.*exp2((k0+1.)*.8); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.2/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
     float v0=max(textureGrad(uFoamTex,fw/s0+.13,dA/s0,dB/s0).r,textureGrad(uFoamTex,fw.yx/(s0*.42)+.61,dA.yx/(s0*.42),dB.yx/(s0*.42)).r*.88), v1=max(textureGrad(uFoamTex,fw/s1+.13,dA/s1,dB/s1).r,textureGrad(uFoamTex,fw.yx/(s1*.42)+.61,dA.yx/(s1*.42),dB.yx/(s1*.42)).r*.88); float vn=mix(v0,v1,kf);
     float t0=mix(.96,.56,wq); float vf=smoothstep(t0,t0+.26,vn+(t3.g-.5)*.34*(1.-far)+(t2.g-.5)*.16); vf=min(1.,vf*(.70+.5*dense)); foam=max(foam,vf*smoothstep(0.,.05,wl)); wmilk=wq; }
+  // white water thrown down around the bow by each burst: spreads outward, then thins to lace
+  if(abs(sp.x)<62.&&sp.z<-30.){ float s0=-sp.z, hb0=s0>138.?0.:texture(uHullTex,vec2((s0+152.)/304.,.36)).r, dd=s0>138.?length(vec2(sp.x,s0-138.)):abs(sp.x)-hb0, bs=0.; for(int i=0;i<4;i++){ vec4 b=uBurstS[i]; if(b.y<.01||b.x<=0.) continue; float a=b.x, ra=mix(5.,46.*mix(.7,1.,b.w),1.-exp(-a*.55))*b.y; float al=smoothstep(-4.,6.,138.+4.-s0)*smoothstep(0.,1.,(s0-(70.-a*8.))/26.); float q=smoothstep(ra*1.15,ra*.35,dd+(dense-.5)*ra*.9)*al*smoothstep(.15,.9,a)*exp(-max(a-4.,0.)*.28); bs=max(bs,q*min(b.y,1.)); }
+    float bf=smoothstep(.10,.72,bs*(.55+.9*dense+.35*t1.r)); foam=max(foam,bf); solid=max(solid,bf*.9); wmilk=max(wmilk,bs*.9); }
   float fh=(foam*(dense-.45)); vec2 fs=vec2(dFdx(fh),dFdy(fh)); 
   slope*=1.-.35*solid; float sig2=unres; float sig=sqrt(max(sig2*.5,1e-5));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)); float side=dot(N,V); if(side<.02) N=normalize(N+V*(.02-side+.01));
@@ -97,7 +100,7 @@ export class Ocean {
     this.tiles = new THREE.InstancedBufferAttribute(new Float32Array(MAXT * 3), 3); this.tiles.setUsage(THREE.DynamicDrawUsage); ig.setAttribute('aTile', this.tiles);
     const x = v => ({ value: v }); const e = t => { const o = new THREE.ExternalTexture(t.t); return { value: o }; };
     const u = this.u = {
-      uDisp: e(sim.disp), uDeriv: e(sim.deriv), uFoam: e(wake.cur), uWake: e(wake.out), uHullTex: e(wake.hullTex), uFoamTex: e(tex.foam), uCShadow: e(sky.shadow),
+      uDisp: e(sim.disp), uDeriv: e(sim.deriv), uFoam: e(wake.cur), uWake: e(wake.out), uHullTex: e(wake.hullTex), uBurstS: x([0,1,2,3].map(() => new THREE.Vector4())), uFoamTex: e(tex.foam), uCShadow: e(sky.shadow),
       uPatch: x(new THREE.Vector4(...PATCH)), uMx: x(new THREE.Vector4()), uMz: x(new THREE.Vector4()), uChop: x(1), uCamW: x(new THREE.Vector3()), uK: x(q.oceanK), uMorphO: x(new THREE.Vector2()),
       uWakeR: x(new THREE.Vector4()), uFoamR0: x(new THREE.Vector4()), uFoamR1: x(new THREE.Vector4()), uF0: x(new THREE.Vector2()), uF1: x(new THREE.Vector2()), uFW: x(new THREE.Vector2()), uFmod: x(new THREE.Vector2()),
       uMss: x(new THREE.Vector4()), uScene: x(null), uDepth: x(null), uRefl: x(null), uReflM: x(new THREE.Matrix4()), uReflOn: x(0), uRes: x(new THREE.Vector2()), uNF: x(new THREE.Vector4()),

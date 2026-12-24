@@ -83,7 +83,7 @@ export class Game {
     if (on) { this.mirror(cam); clear(this.refl, 0); U.uClip.value = -0.4; const v = U.uCam.value.clone(), sv = U.uSunView.value.clone(); U.uCam.value.copy(this.rcam.position); U.uSunView.value.copy(U.uSunDir.value).transformDirection(this.rcam.matrixWorldInverse); r.render(scene, this.rcam); U.uCam.value.copy(v); U.uSunView.value.copy(sv); U.uClip.value = -1e5; ocean.u.uReflOn.value = 1; ocean.u.uRefl.value = this.refl.texture; }
     clear(hdr); cam.layers.set(0); r.render(scene, cam); this.post.frame(cam, this.rev); this.post.depth.value = hdr.depthTexture; this.post.applyAO(hdr, 1.7);
     // water and other transparents read the finished opaque frame
-    const u = ocean.u; if (q.msaa) { u.uScene.value = hdr.texture; u.uDepth.value = hdr.depthTexture; } else { u.uScene.value = this.noScene; u.uDepth.value = this.noDepth; } u.uNF.value.copy(this.post.nf.value); this.oceanUniforms(); this.spray.update(this.origin, this.camVel); ocean.update(cam, o.x, o.z); cam.layers.set(1); r.setRenderTarget(hdr); r.render(scene, cam); cam.layers.set(0);
+    const u = ocean.u; if (q.msaa) { u.uScene.value = hdr.texture; u.uDepth.value = hdr.depthTexture; } else { u.uScene.value = this.noScene; u.uDepth.value = this.noDepth; } u.uNF.value.copy(this.post.nf.value); this.oceanUniforms(); this.spray.update(this.origin, this.camVel); this.spray.syncBursts(ocean); ocean.update(cam, o.x, o.z); cam.layers.set(1); r.setRenderTarget(hdr); r.render(scene, cam); cam.layers.set(0);
     this.post.render(hdr.texture, hdr.depthTexture, cam, w, this.exposure, null); scene.matrixWorldAutoUpdate = true;
   }
   mirror(cam) {

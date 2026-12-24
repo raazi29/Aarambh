@@ -1,7 +1,7 @@
 // Port hardware built once and instanced: gantry cranes, yard cranes, light masts, buoys, lighthouses, buildings.
 import { Builder } from '../core/builder.js';
 import * as THREE from 'three';
-const BLUE = 0x34536f, BLUD = 0x2a455e, ORG = 0xc2512c, WHT = 0xdcdfdc, GAL = 0x8d9496, DK = 0x23272b;
+const BLUE = 0x4a647a, BLUD = 0x3d566b, ORG = 0xc2512c, WHT = 0xdcdfdc, GAL = 0x8d9496, DK = 0x23272b;
 // ship-to-shore crane. -x points over the water, quay edge at x = 0, rails at x = 3 and x = 33
 export function stsCrane(up = false, col = BLUE, boomCol = BLUE) {
   const b = new Builder(1 << 14); const Hb = 41, zl = 9.2, xw = 3, xl = 33, B = BLUD; const lt = 0.95;

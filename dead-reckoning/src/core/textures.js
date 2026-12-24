@@ -22,11 +22,6 @@ export function makeTextures(gp, q) {
       float lace=max(a*(.62+.5*n), max(b*(.35+.6*n2), c*(.2+.55*n)))*.92; lace=lace*.86+.14*(fbm2(u*60.,ivec2(60),70,3)+.5);
       float d1=worley2(u*70.+w*2.,ivec2(70),21).x, d2=worley2(u*150.,ivec2(150),22).x; float dense=clamp(1.15-d1*.75-d2*.35+fbm2(u*22.,ivec2(22),50,4)*.8,0.,1.);
       float st=fbm2(vec2(u.x*40.+w.x*3.,u.y*5.),ivec2(40,5),60,5)+.5; o=vec4(clamp(lace,0.,1.),dense,st,n); }`);
-  // Foam membranes stored as distance to the cell wall at three cell sizes, so lines stay crisp and can be thickened: R large, G medium, B small, A clumps
-  T.cells = gen('cells', F, F, `
-    float wall(vec2 u,int c,int s){ vec3 w=worley2(u*float(c),ivec2(c),s); return clamp((w.y-w.x)*1.35,0.,1.); }
-    void main(){ vec2 u=vUv; vec2 w=vec2(fbm2(u*6.,ivec2(6),1,4),fbm2(u*6.,ivec2(6),7,4)); vec2 w2=vec2(fbm2(u*24.,ivec2(24),11,3),fbm2(u*24.,ivec2(24),17,3)); 
-      float n=fbm2(u*5.,ivec2(5),40,4)+.5; o=vec4(wall(u+w*.055+w2*.014,11,3),wall(u+w*.03+w2*.012,27,5),wall(u+w*.02+w2*.010,66,8),n); }`);
   // Metal weathering: R rust patches, G scratches, B dirt/grime, A dents
   T.grunge = gen('grunge', 1024, 1024, `void main(){ vec2 u=vUv; vec2 w=vec2(fbm2(u*8.,ivec2(8),1,4),fbm2(u*8.,ivec2(8),5,4));
       float r=fbm2(u*9.+w*1.5,ivec2(9),12,7)+.5; float r2=1.-worley2(u*26.+w*3.,ivec2(26),14).x; r=clamp(r*.8+r2*.28-.06,0.,1.);
@@ -42,4 +37,10 @@ export function make3D(gp, n) {
     float w1=wf(p,4,10), w2=wf(p,8,20); float pw=clamp((pf-(1.-w1)*.0)/(1.),0.,1.); pw=rm(pf, w1*-.0-(1.-w1)*.0, 1.); pw=mix(pf, rm(pf,(1.-w1)*.55,1.), .85); o=vec4(pw,w1,w2,(1.-worley3(p*16.,16,31))); }`);
   for (let z = 0; z < n; z++) gp.run(p, [{ tex: t, layer: z }], [0, 0, n, n], { uZ: (z + 0.5) / n });
   gp.mips(t); gl.deleteProgram(p.p); return t;
+}
+// Baked foam ranks (tools/bakefoam.c): R young and broken, G settling, B old stretched lace
+export async function loadLace(gp, q) {
+  const url = q.name === 'phone' ? new URL('../assets/foam1k.webp', import.meta.url) : new URL('../assets/foam2k.webp', import.meta.url);
+  const im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const gl = gp.gl; gp.begin();
+  const t = gp.tex2D(im.width, im.height, 'rgba8', { wrap: gl.REPEAT, mips: true, aniso: 8 }); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, im); gp.mips(t); return t;
 }

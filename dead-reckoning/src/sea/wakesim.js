@@ -6,7 +6,7 @@ const VESSEL = `
 uniform vec4 uV0[${MAXV}]; // x,z rel centre, sin, cos (heading)
 uniform vec4 uV1[${MAXV}]; // half length, half breadth, speed, kelvin layer
 uniform vec4 uV2[${MAXV}]; // kelvin amp, bow amp, curvature, prop wash
-uniform vec4 uV3[${MAXV}]; // kelvin scale, seed, stem s, burst phase
+uniform vec4 uV3[${MAXV}]; // kelvin scale, seed, stem s, distance run
 uniform int uVN; uniform sampler2D uHullTex, uNoise; uniform highp sampler2DArray uKel; uniform vec4 uKelInfo; // w*dx, h*dx, s0
 float hbreadth(int i,float s){ vec4 a=uV1[i]; if(i==0) return texture(uHullTex,vec2((s+152.)/304.,(0.6+12.)/34.)).r; float q=abs(s-a.x*.0)/a.x; float fw=s>0.?2.6:5.5; return q>=1.?0.:a.y*pow(1.-pow(q,fw),.5); }
 `;
@@ -28,6 +28,16 @@ export class WakeSim {
       void main(){ vec2 p=(vUv-.5)*uSpan; float H=0.,E=0.,B=0.,Lc=0.; float n1=texture(uNoise,(p+uCenM)/47.).r, n2=texture(uNoise,(p+uCenM)/19.+vec2(0.,uT*.05)).g, n3=texture(uNoise,(p+uCenM)/7.3-vec2(uT*.07,0.)).b;
        for(int i=0;i<uVN;i++){ vec2 d=p-uV0[i].xy; vec2 sc=uV0[i].zw; float s=d.x*sc.x-d.y*sc.y; float n=d.x*sc.y+d.y*sc.x; vec4 a=uV1[i], b=uV2[i], c=uV3[i]; float U=a.z; float back=max(0.,-s); n+=b.z*back*back*.5; 
         H+=kel(a.w,vec2(s,n),i==0?uKelInfo:uKelT,c.x)*b.x; if(U<.15&&b.w<.01) continue;
+        if(a.x<40.){ /* tugs and launches: rolled bow arms, streaked wash down the sides, ribbed propeller fan */
+          float hs=hbreadth(i,clamp(s,-a.x+.3,a.x-.3)), an=abs(n), sd=sign(n)*.37, xs=a.x-s, k=clamp(U/2.6,0.,1.25), run=s+c.w; float hm=xs>a.x*.9?a.y:hs; hs=s>a.x-.3?0.:hs;
+          vec2 rn=vec2(run,n); float na=texture(uNoise,vec2(run/80.,n/9.+sd)).r, nb=texture(uNoise,vec2(run/40.+.3,n/5.+sd)).g, nc=texture(uNoise,vec2(run/20.,sd)).r;
+          float off=.5+max(xs-2.,0.)*.36+((nc-.5)*3.4+(nb-.5)*2.2)*smoothstep(3.,16.,xs), e=an-hm-off, w=.7+xs*.022; float arm=smoothstep(-1.5,3.,xs)*exp(-max(xs-14.,0.)/26.)*k;
+          float cr=e>0.?exp(-e*e/(w*w*.35)):exp(-e*e/(w*w*2.2)); H+=arm*cr*.85*(.6+.8*nc); E=max(E,arm*cr*(.30+1.0*smoothstep(.35,.7,nc*.5+nb*.5)));
+          float in_=smoothstep(.3,-.6,e)*smoothstep(-.8,.1,an-hs)*smoothstep(-1.,4.,xs)*exp(-max(xs-20.,0.)/30.)*k; float sk=smoothstep(.36,.66,na*.55+nb*.45); E=max(E,in_*(.12+.62*sk)); B=max(B,in_*.75); Lc=max(Lc,in_*(.35+.6*nb)); H+=in_*((nb-.5)*.9+(na-.5)*.9);
+          float ap=smoothstep(7.+xs*.25,.0,e)*smoothstep(3.,14.,xs)*exp(-max(xs-20.,0.)/60.)*k; Lc=max(Lc,ap*.55*nb*1.3);
+          float xa=-a.x+3.-s; if(xa>0.){ float wa=a.y*.8+xa*.50, q=n/wa, aq=abs(q); float r1=texture(uNoise,vec2(run/160.+.1,q*.62+c.y)).r, r2=texture(uNoise,vec2(run/80.+.6,q*1.5+c.y)).g, r3=texture(uNoise,vec2(run/40.,q*3.1)).r; float env=smoothstep(1.25,.75,aq)*smoothstep(0.,4.,xa)*clamp(b.w*1.5+k*.5,0.,1.2); float rib=smoothstep(.36,.64,r1*.5+r2*.5);
+            float fall=exp(-xa/(20.+9.*U)); E=max(E,env*(fall*(.16+.72*rib)+.42*exp(-xa/(60.+28.*U))*smoothstep(.45,.7,r2*.6+r3*.4))); B=max(B,env*exp(-xa/60.)*(.6+.5*rib)); Lc=max(Lc,env*exp(-xa/(80.+30.*U))*(.35+.6*r2)); H+=env*exp(-xa/46.)*((r1-.5)*3.4+(r2-.5)*2.9+(r3-.5)*1.5); }
+          continue; }
         float hb=hbreadth(i,clamp(s,-a.x+.5,a.x)); float an=abs(n); float big=a.x/150.; float k=clamp(U/6.5,0.,1.4); k*=k;
         // --- breaking bow wave peeling off the stem
         float x=c.z-s; float sz=max(b.y,0.); if(sz>.01){ float xs=x/mix(.34,1.,big); float wd=mix(.38,1.,big); float side=sign(n)*7.+c.y; float wob=texture(uNoise,vec2((xs-uT*U*1.0)/88.,side*.13)).r-.5; float wob2=texture(uNoise,vec2((xs-uT*U*1.0)/31.,side*.31+.2)).r-.5; float wb3=texture(uNoise,vec2((xs-uT*U*.8)/11.,side*.17+.5)).r-.5;
@@ -35,8 +45,8 @@ export class WakeSim {
           H+=sz*env*prof; float inr=smoothstep(hs+off+wdt*1.0,hs+off-wdt*.1,an)*smoothstep(-6.,1.,xs)*step(-7.,xs); float tail=exp(-max(xs-20.,0.)/50.); float crest=exp(-e*e/(wdt*wdt*.75)); float fo=(crest*1.5*(.55+n2)+inr*(.35+1.05*smoothstep(.42,.75,n2+n3*.25))*exp(-xs/36.))*tail*clamp(sz/(1.1*wd),0.,1.6)*smoothstep(-6.,1.,xs)*mix(1.,.62,big); E=max(E,fo); B=max(B,inr*tail*.8*clamp(sz*.6,0.,1.));
           // splash collar on the bulb
           vec2 bb=vec2((s-c.z-3.*big)/(8.*wd),n/(6.5*wd)); float rb=length(bb); E=max(E,smoothstep(1.25,.6,rb)*smoothstep(.2,1.2,sz/wd)*(.45+n2)); H+=sz*.35*exp(-rb*rb*1.6); }
-        if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)); float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3); float o2=(2.5+xs*mix(.16,.088,big)+(n1-.5)*(4.+xs*.03))*wd, w2=(2.2+xs*.034)*wd*mix(2.1,1.25,big); float e3=an-hs-o2; float fr2=e3>0.?exp(-e3*e3/(w2*w2*.22)):exp(-e3*e3/(w2*w2*2.6)); float al=smoothstep(4.,22.,xs)*exp(-max(xs-60.,0.)/170.); Lc=max(Lc,min(1.,fr2*al*sp*(.70+.9*smoothstep(.34,.62,n4*.6+n1*.4)))); E=max(E,fr2*al*sp*exp(-max(xs-90.,0.)/90.)*1.6*smoothstep(.38,.62,n4*.35+n1*.3+n2*.35)); 
-          float e4=an-hs; if(s>-a.x-4.) Lc=max(Lc,smoothstep(15.*wd,.5,e4+(n1-.5)*9.*wd)*step(-1.,e4)*sp*(.05+.55*smoothstep(.46,.72,n4*.5+n2*.5))*smoothstep(0.,14.,xs));
+        float calm=mix(.45,1.,uSeaR); if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)); float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3); float o2=(2.5+xs*mix(.16,.088,big)+(n1-.5)*(4.+xs*.03))*wd, w2=(2.2+xs*.034)*wd*mix(2.1,1.25,big); float e3=an-hs-o2; float fr2=e3>0.?exp(-e3*e3/(w2*w2*.22)):exp(-e3*e3/(w2*w2*2.6)); float al=smoothstep(4.,22.,xs)*exp(-max(xs-60.,0.)/170.); Lc=max(Lc,calm*min(1.,fr2*al*sp*(.70+.9*smoothstep(.34,.62,n4*.6+n1*.4)))); E=max(E,fr2*al*sp*exp(-max(xs-90.,0.)/90.)*1.6*smoothstep(.38,.62,n4*.35+n1*.3+n2*.35)); 
+          float e4=an-hs; if(s>-a.x-4.) Lc=max(Lc,calm*smoothstep(15.*wd,.5,e4+(n1-.5)*9.*wd)*step(-1.,e4)*sp*(.05+.55*smoothstep(.46,.72,n4*.5+n2*.5))*smoothstep(0.,14.,xs));
           // in a seaway the hull slams a wide apron of broken water out along both sides
           if(uSeaR>0.&&s>-a.x-10.){ float ap=(4.+min(xs,70.)*.22)*wd*(.55+.9*n4); float pat=smoothstep(.40,.66,n4*.35+n1*.35+n2*.30); float pu=.45+.75*smoothstep(.35,.65,texture(uNoise,vec2((s+uT*U*0.)/140.+c.y*.1,sign(n)*.3)).r); float q=smoothstep(ap,ap*.25,e4)*step(-1.,e4)*smoothstep(2.,16.,xs)*uSeaR*pu; E=max(E,q*(.25+1.0*pat)*exp(-max(xs-70.,0.)/110.)); Lc=max(Lc,q*(.5+.7*pat)); B=max(B,q*.7); } }
         // turbulent boundary layer along the sides
@@ -69,7 +79,7 @@ export class WakeSim {
       const U = Math.abs(v.u); v0.set([v.x - cx, v.z - cz, Math.sin(v.psi), Math.cos(v.psi)], i * 4); let lay = 4, sc = 1, amp;
       if (v.ship) { const sp = this.speeds; const u = Math.min(sp[3], Math.max(sp[0], U)); let k = 0; while (k < 2 && u > sp[k + 1]) k++; lay = k + (u - sp[k]) / (sp[k + 1] - sp[k]); amp = ((0.5 * U * U) / 19.62) * Math.min(1, U / 3); }
       else { sc = Math.max(0.35, (U / 5.6) ** 2) * 0.5 + 0.5; amp = ((0.62 * U * U) / 19.62) * 1.0; }
-      v1.set([v.L / 2, v.B / 2, U, lay], i * 4); v2.set([amp, v.bowAmp, v.kappa || 0, v.wash || 0], i * 4); v3.set([sc, i * 3.7, v.stem, 0], i * 4);
+      v1.set([v.L / 2, v.B / 2, U, lay], i * 4); v2.set([amp, v.bowAmp, v.kappa || 0, v.wash || 0], i * 4); this.run ||= [0, 0, 0, 0]; this.run[i] = (this.run[i] + v.u * dt) % 1600; v3.set([sc, i * 3.7, v.stem, this.run[i]], i * 4);
     });
     const M = 4096; const mod = (a, b) => ((a % b) + b) % b;
     gp.run(this.pRaw, [this.raw], [0, 0, S, S], { uSeaR: this.rough || 0, uV0: v0, uV1: v1, uV2: v2, uV3: v3, uVN: Math.min(MAXV, vessels.length), uHullTex: this.hullTex, uNoise: this.tex.noise, uKel: this.kel, uKelInfo: [...this.kinfo, 0], uKelT: [...this.tinfo, 0], uSpan: this.span, uT: t, uCenM: [mod(cx, 47 * 19 * 7.3), mod(cz, 47 * 19 * 7.3)] });

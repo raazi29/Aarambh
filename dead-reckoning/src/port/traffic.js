@@ -4,7 +4,7 @@ import { CH, portToWorld, worldToPort } from '../shots.js';
 import { tug, bulkShip } from './ships.js';
 import { buoy } from './structures.js';
 import { clamp } from '../core/gp.js';
-export const BUOYS = [[-75, -1063, 1], [236, -1083, 0], [186, -563, 0]]; for (const c of [-3400, -2600, -1900, -260]) BUOYS.push([-118, c, 1], [118, c, 0]); BUOYS.push([-58, 80, 1], [92, -30, 0], [-90, 212, 1], [205, 170, 0], [-320, 306, 1], [118, 323, 0], [-560, 520, 1], [-400, 830, 1], [128, 800, 0], [-215, 1000, 1], [-190, 1500, 1], [-150, 2100, 1], [-160, 2900, 1]);
+export const BUOYS = [[-75, -1063, 1], [236, -1083, 0], [186, -563, 0]]; for (const c of [-3400, -2600, -1900, -260]) BUOYS.push([-118, c, 1], [118, c, 0]); BUOYS.push([-58, 80, 1], [128, -60, 0], [-90, 212, 1], [205, 170, 0], [-320, 306, 1], [118, 323, 0], [-560, 520, 1], [-400, 830, 1], [128, 800, 0], [-215, 1000, 1], [-190, 1500, 1], [-150, 2100, 1], [-160, 2900, 1]);
 // [ship-relative placement per shot]: port frame l, c, heading offset, speed factor, bow wave
 const PLACE = {
   3: [[30, -96, 0, 1]], 4: [[76, -344, 0.02, 1]], 5: [[116, 77, 0.03, 1], [-20, 0, -0.06, 1]], 6: [[61, 586, -0.06, 1.35]], 7: [[-57, -790, 0.02, 1]], 8: [[66, 42, -0.42, 1], [-124, 330, 2.35, 1, 'coaster']], 1: [], 2: [],
@@ -12,7 +12,7 @@ const PLACE = {
 export class Traffic {
   constructor(game) {
     this.game = game; const q = game.q; this.group = new THREE.Group(); this.list = [];
-    this.tugs = [tug(game, 0x7c3327, 0), tug(game, 0x3c5a34, 1)]; this.coaster = bulkShip(game, { L: 118, B: 18, hull: 0x20262b }); for (const g of [...this.tugs, this.coaster]) { g.rotation.order = 'YXZ'; g.visible = false; this.group.add(g); }
+    this.tugs = [tug(game, 0x6a3a2d, 0), tug(game, 0x3c5a34, 1)]; this.coaster = bulkShip(game, { L: 118, B: 18, hull: 0x20262b }); for (const g of [...this.tugs, this.coaster]) { g.rotation.order = 'YXZ'; g.visible = false; this.group.add(g); }
     const refl = !!q.reflect; const mk = red => { const n = BUOYS.filter(b => !!b[2] === red).length; const m = new THREE.InstancedMesh(buoy(red), game.ship.uber, n); m.layers.enable(2); if (refl) m.layers.enable(3); m.frustumCulled = false; this.group.add(m); return m; }; this.red = mk(true); this.green = mk(false); this.bs = BUOYS.map(b => { const [x, z] = portToWorld(b[0], b[1]); return { x, z, red: !!b[2], y: 0, tx: 0, tz: 0 }; });
   }
   // place vessels for a reference shot; back(k) rewinds them k seconds so wakes develop

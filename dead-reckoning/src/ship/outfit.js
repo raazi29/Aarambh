@@ -160,7 +160,7 @@ function wheelhouse(b, bi) {
   // roof and eyebrow
   const roof = (dz, y0, y1, mat, c) => { const p = o.map(([x, z]) => [x + Math.sign(x) * dz, z + (z < 70 ? -dz : dz)]); b.prism(p.map(q => q), y0, y1, mat, c); }; roof(0.42, top, top + 0.2, 'white', WHT); roof(0.36, top + 0.2, top + 0.225, 'deck', 0x6d7a78); b.collide(0, top + 0.1, (WH.zf + WH.za) / 2, 2 * WH.x2 + 0.6, 0.25, WH.za - WH.zf + 0.8);
   // window-washing catwalk ahead of the starboard half
-  b.bb(0.3, BR - 0.05, WH.zf - 1.0, 9, BR, WH.zf - 0.05, 'galv', 0x8a9090, { solid: true }); b.rail([[-0.9, BR + 0.02, WH.zf - 0.98], [5.6, BR + 0.02, WH.zf - 0.98], [9.2, BR + 0.02, WH.zf - 0.3]], { h: 0.78, bars: 2, sp: 1.75, r: 0.035 });
+  b.bb(-5.9, BR - 0.05, WH.zf - 1.15, 5.9, BR, WH.zf - 0.05, 'galv', 0x8a9090, { solid: true }); b.rail([[-9.6, BR + 0.02, WH.zs - 1.05], [-5.9, BR + 0.02, WH.zf - 1.12], [5.9, BR + 0.02, WH.zf - 1.12], [9.6, BR + 0.02, WH.zs - 1.05]], { h: 0.86, bars: 2, sp: 1.75, r: 0.035 });
   return glazed;
 }
 function island(b) {

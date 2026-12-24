@@ -144,12 +144,12 @@ function boats(b) {
   }
 }
 // wheelhouse shell with real window openings, plus the monkey island above it
-export const WH = { zf: Zf - 2.15, x1: 5.5, x2: 9.4, zs: 65.05, za: 73.4, sill: BR + 0.98, head: BR + 2.52 };
+export const WH = { zf: Zf - 2.15, x1: 5.5, x2: 9.4, zs: 65.05, za: 73.4, sill: BR + 0.95, head: BR + 2.42 };
 export function wheelhouseOutline() { const { zf, x1, x2, zs, za } = WH; return [[-x2, za], [-x2, zs], [-x1, zf], [x1, zf], [x2, zs], [x2, za]]; }
 function wheelhouse(b, bi) {
   const o = wheelhouseOutline(), S0 = WH.sill, H0 = WH.head, top = ROOF; const t = 0.16; const W2 = 0xd9dbd8;
   const wall = (p, q, wins) => { // segment p->q (port to starboard order seen from above), wins: [[t0,t1]...] glazed spans in metres
-    const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx); b.push(p[0], 0, p[1], ry); bi.push(p[0], 0, p[1], ry); const put = (x0, x1, y0, y1, solid = true) => { if (x1 - x0 < 0.01) return; b.bb(x0, y0, 0, x1, y1, t * 0.5, 'white', W2, { solid }); bi.bb(x0, y0, t * 0.5, x1, y1, t, 'clean', 0x59636b, { solid: false }); };
+    const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx); b.push(p[0], 0, p[1], ry); bi.push(p[0], 0, p[1], ry); const put = (x0, x1, y0, y1, solid = true) => { if (x1 - x0 < 0.01) return; b.bb(x0, y0, 0, x1, y1, t * 0.5, 'white', W2, { solid }); bi.bb(x0, y0, t * 0.5, x1, y1, t, 'clean', 0xb4b2a6, { solid: false }); };
     if (!wins.length) put(-0.02, l + 0.02, BR, top); else { put(-0.02, l + 0.02, BR, S0); put(-0.02, l + 0.02, H0, top); let x = -0.02; for (const w of wins) { put(x, w[0], S0, H0); x = w[1]; } put(x, l + 0.02, S0, H0); b.collide(l / 2, (S0 + H0) / 2, t / 2, l, H0 - S0, t); }
     for (const w of wins) { // rounded steel frames with bolts, inside and out
       const fw = 0.075, r = 0.13; const fr = (B, z0, z1, mat, c) => { const x0 = w[0], x1 = w[1]; B.bb(x0, S0, z0, x0 + fw, H0, z1, mat, c, { solid: false }); B.bb(x1 - fw, S0, z0, x1, H0, z1, mat, c, { solid: false }); B.bb(x0, S0, z0, x1, S0 + fw, z1, mat, c, { solid: false }); B.bb(x0, H0 - fw, z0, x1, H0, z1, mat, c, { solid: false }); for (const [cx, cy, a] of [[x0 + fw + r, S0 + fw + r, Math.PI], [x1 - fw - r, S0 + fw + r, 1.5 * Math.PI], [x1 - fw - r, H0 - fw - r, 0], [x0 + fw + r, H0 - fw - r, Math.PI / 2]]) { const n = 6; for (let i = 0; i < n; i++) { const a0 = a + (i / n) * Math.PI / 2, a1 = a + ((i + 1) / n) * Math.PI / 2; const px = cx + (Math.cos(a + Math.PI / 4) > 0 ? r : -r), py = cy + (Math.sin(a + Math.PI / 4) > 0 ? r : -r); const A = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r], C = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r]; B.quad([px, py, z1], [A[0], A[1], z1], [C[0], C[1], z1], [px, py, z1], mat, c); B.quad([px, py, z0], [C[0], C[1], z0], [A[0], A[1], z0], [px, py, z0], mat, c); B.quad([A[0], A[1], z0], [C[0], C[1], z0], [C[0], C[1], z1], [A[0], A[1], z1], mat, c); } } };
@@ -157,7 +157,7 @@ function wheelhouse(b, bi) {
     }
     b.pop(); bi.pop(); return { p, ry, l, wins };
   };
-  const glazed = []; const f = 0.11; glazed.push(wall(o[1], o[2], [[f, Math.hypot(o[2][0] - o[1][0], o[2][1] - o[1][1]) - f]])); const pw = 2.2; glazed.push(wall(o[2], o[3], [0, 1, 2, 3, 4].map(i => [i * pw + f, (i + 1) * pw - f]))); glazed.push(wall(o[3], o[4], [[f, Math.hypot(o[4][0] - o[3][0], o[4][1] - o[3][1]) - f]]));
+  const glazed = []; const f = 0.11; glazed.push(wall(o[1], o[2], [[f, Math.hypot(o[2][0] - o[1][0], o[2][1] - o[1][1]) - f]])); glazed.push(wall(o[2], o[3], [[0, 2], [2, 4], [4, 7], [7, 9], [9, 11]].map(([a, c]) => [a + f, c - f]))); glazed.push(wall(o[3], o[4], [[f, Math.hypot(o[4][0] - o[3][0], o[4][1] - o[3][1]) - f]]));
   const sl = WH.za - WH.zs; glazed.push(wall(o[0], o[1], [[sl - 2.6, sl - 0.15]])); glazed.push(wall(o[4], o[5], [[0.15, 2.6]])); // side doors aft of these windows
   wall(o[5], o[0], []);
   for (const sd of [-1, 1]) door(b, sd * (WH.x2 + 0.0), BR, WH.zs + 4.6, (sd * Math.PI) / 2); b.doorGaps = [];

@@ -16,6 +16,7 @@ import { SHOTS, CH } from './shots.js';
 import { Port } from './port/port.js';
 import { Traffic } from './port/traffic.js';
 import { Spray } from './sea/spray.js';
+import { Bridge } from './ship/bridge.js';
 
 const D2R = Math.PI / 180;
 export class Game {
@@ -34,6 +35,7 @@ export class Game {
     this.reset();
     this.ocean = new Ocean(this.sim, this.wake, tex, this.sky, q); this.scene.add(this.ocean.mesh); this.shadows = new SunShadows(q.shadow); this.fs = new FS(); this.post = new Post(r, this.fs, q); this.makeDome();
     await progress(0.4, 'Laying the keel'); this.ship = new Ship(this); this.scene.add(this.ship.group);
+    this.bridge = new Bridge(this); this.bridge.screens.init(this.gp); this.ship.group.add(this.bridge.group); this.reset();
     this.noiseT = U.uNoise.value; this.spray = new Spray(this); this.scene.add(this.spray.group);
     await progress(0.55, 'Building the port'); if (this.opt.port !== '0') { this.port = new Port(this); this.scene.add(this.port.group); this.traffic = new Traffic(this); this.scene.add(this.traffic.group); }
     this.state = { x: 0, z: 0, psi: CH, u: 5, v: 0, r: 0, heave: 0, pitch: 0, roll: 0, rpm: 0, rudder: 0, bow: 0, stern: 0, bowAmp: 0 };
@@ -92,7 +94,7 @@ export class Game {
   // ---- cameras ----------------------------------------------------------
   placeCam(c) {
     const cam = this.cam, s = this.state, o = this.origin, sx = s.x - o.x, sz = s.z - o.z; const e = new THREE.Euler(c.look[1] * D2R, -c.look[0] * D2R, 0, 'YXZ'), q = new THREE.Quaternion().setFromEuler(e);
-    if (c.rel === 'ship') { const g = this.ship.group; g.updateMatrixWorld(true); cam.position.set(...c.p).applyMatrix4(g.matrixWorld); cam.quaternion.copy(g.quaternion).multiply(q); }
+    if (c.rel === 'ship') { const g = this.ship.group; g.updateMatrixWorld(true); cam.position.set(...c.p).applyMatrix4(g.matrixWorld); cam.quaternion.copy(g.quaternion).multiply(q); if (c.level) cam.quaternion.setFromEuler(new THREE.Euler(c.look[1] * D2R, -s.psi - c.look[0] * D2R, 0, 'YXZ')); }
     else { const yaw = c.rel === 'port' ? CH : s.psi; const b = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yaw); cam.position.set(...c.p).applyQuaternion(b); if (c.rel === 'port') cam.position.add(new THREE.Vector3(-o.x, 0, -o.z)); else cam.position.add(new THREE.Vector3(sx, 0, sz)); cam.quaternion.copy(b).multiply(q); }
     if (c.roll) cam.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), c.roll * D2R)); if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true);
   }
@@ -103,7 +105,7 @@ export class Game {
     const n_ = Math.round(T / dt); this.wake.force = true;
     for (let i = 1; i <= n_; i++) { const k = T - i * dt; s.x = S.pos.x - Math.sin(h) * U_ * k; s.z = S.pos.z + Math.cos(h) * U_ * k; if (this.traffic) this.traffic.back(k); this.simulate(dt); if (i % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
     (S.burst || []).forEach((b, i) => this.spray.bursts.value[i].set((this.time % 3600) - b[0], b[1], 3 + i * 7.3, 0));
-    this.r.getContext().finish(); window.__t.push(['preroll', Math.round(performance.now())]); this.syncOrigin(); if (this.port) this.port.group.visible = n > 2; this.placeCam(S.cam); if (this.traffic) this.traffic.pose(this.origin, 0, true); this.gp.begin(); const wc = { x: this.cam.position.x + this.origin.x, z: this.cam.position.z + this.origin.z }, np = +(this.opt.sky || 8), off = this.sky.off.clone(); const key = JSON.stringify([this.sky.hash(), this.q.panoW, this.q.cloudSteps, np, n, wc.x | 0, wc.z | 0, w.sunDir.toArray(), ['mie', 'cover', 'cdens', 'cbase', 'cthick', 'cerode', 'cscale', 'roll', 'ctype', 'chaze', 'chazeMix', 'cirrus', 'shaft', 'sunE'].map(k => +w[k].toFixed(8)), off.toArray().map(Math.round)]);
+    this.r.getContext().finish(); window.__t.push(['preroll', Math.round(performance.now())]); this.syncOrigin(); if (this.port) this.port.group.visible = n > 2; this.placeCam(S.cam); if (this.traffic) this.traffic.pose(this.origin, 0, true); this.bridge.update(s, w, 0); this.gp.begin(); this.bridge.screens.upload(true); const wc = { x: this.cam.position.x + this.origin.x, z: this.cam.position.z + this.origin.z }, np = +(this.opt.sky || 8), off = this.sky.off.clone(); const key = JSON.stringify([this.sky.hash(), this.q.panoW, this.q.cloudSteps, np, n, wc.x | 0, wc.z | 0, w.sunDir.toArray(), ['mie', 'cover', 'cdens', 'cbase', 'cthick', 'cerode', 'cscale', 'roll', 'ctype', 'chaze', 'chazeMix', 'cirrus', 'shaft', 'sunE'].map(k => +w[k].toFixed(8)), off.toArray().map(Math.round)]);
     window.__t.push([await this.sky.cached(key, skip => this.sky.update(w, wc, 0, np, skip)), 0]); this.reset(); this.lighting(); window.__t.push(['sky', Math.round(performance.now())]);
   }
   async start() {

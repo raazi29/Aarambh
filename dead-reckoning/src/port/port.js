@@ -7,6 +7,7 @@ import { containerMesh, pickColor, CH_, CW, TIER } from '../ship/containers.js';
 import { stsCrane, rtg, lightMast, lighthouse, warehouse, tank, rockGeo } from './structures.js';
 import { CH } from '../shots.js';
 import { bulkShip, feeder } from './ships.js';
+import { R, Lq, N } from './layout.js';
 export const GY = 4.4; // quay level above water
 const VP = `attribute vec4 aCol; attribute vec4 aMat; varying vec3 vC; varying vec4 vM;`, VV = `vC=aCol.rgb*aCol.rgb; vM=aMat;`;
 const BUMP = `{ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(hgtG), hy=dFdy(hgtG); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*fadeG); }`;
@@ -42,8 +43,7 @@ export class Port {
       for (let k = 0; k < n; k++) { const p = [a[0] + dx * l * (k / n), a[1] + dc * l * (k / n)], e = [a[0] + dx * l * ((k + 1) / n), a[1] + dc * l * ((k + 1) / n)]; const v = [[p[0], -4, -p[1]], [e[0], -4, -e[1]], [e[0], GY, -e[1]], [p[0], GY, -p[1]]]; if (!o.flip) v.reverse(); bs.quad(v[0], v[1], v[2], v[3], 'concrete', 0x8b867b); }
       const ry = Math.atan2(dc, dx); const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; bs.box(mid[0] - nx * 0.6, GY + 0.16, -(mid[1] - nc * 0.6), l, 0.34, 1.2, 'concrete', 0xa7a294, { ry }); bs.box(mid[0] - nx * 1.5, GY + 0.02, -(mid[1] - nc * 1.5), l, 0.03, 0.22, 'paint', 0xc9a52a, { ry }); bs.box(mid[0] + nx * 0.06, GY - 0.5, -(mid[1] + nc * 0.06), l, 0.7, 0.16, 'concrete', 0x77736a, { ry });
       const step = o.step || 14; for (let s = step / 2; s < l; s += step) { const x = a[0] + dx * s, cc = a[1] + dc * s; bs.push(x + nx * 0.75, 0, -(cc + nc * 0.75), ry); bs.box(0, 2.3, 0, 2.6, 3.2, 1.3, 'rubber', 0x111214, { bev: 0.18 }); bs.cyl(0, 2.3, 0.0, 0.85, 0.85, 1.7, 12, 'rubber', 0x1b1c1e, { rx: Math.PI / 2 }); bs.pop(); if (!phone || s % (2 * step) < step) { bs.cyl(x - nx * 0.9, GY + 0.62, -(cc - nc * 0.9), 0.3, 0.24, 0.62, 10, 'rusty', 0x26282b); bs.cyl(x - nx * 0.9, GY + 0.98, -(cc - nc * 0.9), 0.44, 0.34, 0.16, 10, 'rusty', 0x26282b); } } } };
-    const R = [[140, 560], [140, 1450], [40, 1500], [40, 2750], [120, 2800], [150, 5200], [2600, 9000], [9000, 9000], [9000, -9000], [2600, -9000], [2150, -3500], [1650, -2600], [1350, -1600], [1010, -720], [980, -620], [820, -250], [905, 250], [700, 420], [420, 520]];
-    const Lq = [[-260, 690], [-260, 1900], [-520, 1980], [-1150, 1900], [-1490, 1120], [-230, 664]], N = [[-420, 3300], [-260, 5200], [0, 9000], [-2600, 9000], [-1700, 5200], [-900, 3500]];
+
     land(R, 2, GY - 0.05); land(Lq, 0); land(N, 2, GY - 0.05); // hard-standing over the rough land
     const rect = (x0, c0, x1, c1, kind, y = GY) => land([[x0, c0], [x1, c0], [x1, c1], [x0, c1]], kind, y); rect(141, 561, 720, 1449, 0); rect(141, 561, 182, 1449, 1, GY + 0.012); rect(41, 1501, 700, 2749, 0); rect(41, 1501, 82, 2749, 1, GY + 0.012); rect(-301, 692, -261, 1898, 1, GY + 0.012); land([[985, -640], [822, -252], [905, 240], [1500, 300], [1600, -640]], 0); land([[1352, -1602], [1652, -2602], [2150, -3490], [2700, -3400], [2300, -1500]], 0);
     quay([[420, 520], [140, 560], [140, 1450], [40, 1500], [40, 2750], [120, 2800], [150, 5200]]); quay([[2150, -3500], [1650, -2600], [1350, -1600], [1010, -720], [980, -620], [820, -250], [905, 250], [700, 420], [420, 520]]); quay([[-260, 690], [-260, 1900], [-520, 1980], [-1150, 1900], [-1490, 1120]], { flip: true });

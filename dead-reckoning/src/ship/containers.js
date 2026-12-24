@@ -76,7 +76,7 @@ export function shadowProxy(list) { const M = new THREE.InstancedMesh(new THREE.
 // ship stowage plan. Returns visible boxes plus the bay table used for collision and lashing bridges.
 export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i * 14.6, fwd: true, i }); for (let i = 0; i < 4; i++) BAYS.push({ s0: -90.6 - CL - i * 14.6, fwd: false, i });
 export function stow(hbf, seed = 11) {
-  const r = rng(seed), out = []; const plan = [7, 7, 7, 6, 7, 6, 6, 6, 5, 6, 5, 5], aft = [6, 6, 5, 5];
+  const r = rng(seed), out = []; const plan = [5, 5, 6, 5, 6, 6, 6, 6, 6, 6, 5, 5], aft = [6, 6, 5, 5];
   BAYS.forEach(b => {
     const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = nMax - (nMax % 2 ? 0 : 0); const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage

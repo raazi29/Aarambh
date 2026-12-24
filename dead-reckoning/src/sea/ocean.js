@@ -78,7 +78,7 @@ void main(){
   float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); bub=max(bub*.8,wmilk*.75); body=mix(body,uBub*Es*.3183,bub*.70);
   // see the hull through the thin skin of water
   vec2 suv=gl_FragCoord.xy/uRes; vec2 rfo=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*.03; float zf=1./gl_FragCoord.w; float zs=linD(texture(uDepth,suv+rfo).r); if(zs<zf){ rfo=vec2(0.); zs=linD(texture(uDepth,suv).r); } float th=max(0.,(zs-zf))*dist/zf; vec3 tr3=exp(-th*vec3(.62,.30,.30)); if(th<14.) body=mix(body,texture(uScene,suv+rfo).rgb*.9,tr3*(1.-bub*.8));
-  vec3 col=body*(1.-Fm)+refl*Fm*uReflK+spec*(1.-foam*.9);
+  refl=mix(refl,vec3(dot(refl,vec3(.25,.6,.15)))*vec3(.94,1.01,.98),.55); vec3 col=body*(1.-Fm)+refl*Fm*uReflK+spec*(1.-foam*.9);
   // foam
   vec3 fN=normalize(N+vec3(fs.x,0.,fs.y)*0.+vec3((t2.g-.5)*.5,0.,(t1.g-.5)*.5)*solid); float fl=max(dot(fN,L)*.6+.4*max(L.y,.0)+.06,0.); vec3 fE=shIrr(fN)*(.82+.18*dense)+sunC*fl; vec3 fc=vec3(.80,.835,.84)*fE*.3183*(.42+.42*dense+.36*t3.g); fc=mix(fc,fc*vec3(.72,.90,.88),(1.-solid)*.45);
   // edge foam where water meets structure

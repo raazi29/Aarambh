@@ -60,7 +60,7 @@ export class Builder {
     const a = new THREE.Vector3(x0, y0, z0).applyMatrix4(this.mx), b = new THREE.Vector3(x1, y1, z1).applyMatrix4(this.mx); (this.ramps || (this.ramps = [])).push([a.x, a.y, a.z, b.x, b.y, b.z, w]); return this;
   }
   // extrude a polygon (xz plane, CCW from above) between y0,y1
-  prism(poly, y0, y1, mat, color, o = {}) { const sh = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], -p[1]))); const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); const f = g.toNonIndexed(); f.computeVertexNormals(); this.geo(f, mat, color); void o; return this; }
+  prism(poly, y0, y1, mat, color, o = {}) { const sh = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], -p[1]))); const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); this.geo(f, mat, color); void o; return this; }
   tri(a, b, c, mat, color) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...a, ...b, ...c]), 3)); g.computeVertexNormals(); return this.geo(g, mat, color); }
   quad(a, b, c, d, mat, color) { this.tri(a, b, c, mat, color); return this.tri(a, c, d, mat, color); }
   build() {

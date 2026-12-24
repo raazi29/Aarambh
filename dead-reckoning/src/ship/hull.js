@@ -1,23 +1,72 @@
-// Hull shell, bulb, decks: generated from the hull lines.
+// Hull shell generated from the hull lines, with plating, paint, rust and markings evaluated in ship space.
 import * as THREE from 'three';
-import { hb, stem, keel, deckY, DECK, FCS, T } from './hullform.js';
+import { hb, stem, keel, DECK, FCS, T } from './hullform.js';
 import { patch } from '../core/shared.js';
 export const topY = s => { const k = Math.min(1, Math.max(0, (s - 109) / 9)); return DECK + (FCS + 1.15 - DECK) * k * k * (3 - 2 * k) + 0.9 * Math.max(0, (s - 122) / 28) ** 2; };
 const S = []; for (let s = -150; s < -100; s += 2.5) S.push(s); for (let s = -100; s < 60; s += 8) S.push(s); for (let s = 60; s < 104; s += 3) S.push(s); for (let s = 104; s <= 120; s += 1) S.push(s);
-export function makeHull(game) {
-  const P = [], N = [], I = [], UV = []; const rows = 46, bow = 34; const nx = S.length + bow; const pt = (i, j) => {
-    const v = j / rows; let y = -T + (FCS + 2.6 + T) * v; let s; if (i < S.length) s = S[i]; else { const t = (i - S.length + 1) / bow; const e = 1 - (1 - t) ** 1.6; s = 120 + (stem(y) - 120) * e; }
-    const ty = topY(s), kb = keel(s); y = Math.min(ty, Math.max(kb, y)); if (i >= S.length) { const t = (i - S.length + 1) / bow; const e = 1 - (1 - t) ** 1.6; s = 120 + (stem(y) - 120) * e; if (t === 1) return [0, y, -s]; } return [y <= kb + 1e-4 && s > -92 && i >= S.length ? 0 : hb(s, y), y, -s]; };
+
+// white markings: draught scales, bulb and thruster symbols, tug points. Atlas cells are painted once on a canvas.
+function decals() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.strokeStyle = g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 26px "Arial Narrow",sans-serif'; for (let i = 0; i < 24; i++) { g.fillText(String(16 - Math.floor(i / 2)) + (i % 2 ? '' : 'M'), 48, 22 + i * 42); g.fillRect(84, 20 + i * 42, 16, 5); if (i % 2) g.clearRect(0, 0, 0, 0); }
+  g.lineWidth = 13; g.save(); g.translate(128, 0); g.beginPath(); g.moveTo(40, 40); g.lineTo(150, 40); g.lineTo(150, 130); g.bezierCurveTo(210, 128, 236, 160, 222, 196); g.bezierCurveTo(205, 226, 120, 214, 40, 214); g.closePath(); g.stroke(); g.restore(); // bulb
+  g.save(); g.translate(512, 128); g.beginPath(); g.arc(0, 0, 92, 0, 7); g.stroke(); g.beginPath(); g.ellipse(-34, -34, 44, 17, Math.PI / 4, 0, 7); g.ellipse(34, 34, 44, 17, Math.PI / 4, 0, 7); g.fill(); g.beginPath(); g.ellipse(34, -34, 44, 17, -Math.PI / 4, 0, 7); g.ellipse(-34, 34, 44, 17, -Math.PI / 4, 0, 7); g.fill(); g.restore(); // thruster
+  g.save(); g.translate(768, 128); g.fillRect(-10, -80, 20, 160); g.beginPath(); g.moveTo(-40, 40); g.lineTo(0, 100); g.lineTo(40, 40); g.fill(); g.font = '700 46px "Arial Narrow",sans-serif'; g.fillText('TUG', 62, -50); g.restore(); // tug point
+  g.save(); g.translate(300, 420); g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 80, 0, 7); g.moveTo(-120, 0); g.lineTo(120, 0); g.stroke(); g.restore(); // load line
+  g.font = '700 118px "Arial Narrow","Liberation Sans Narrow",sans-serif'; g.fillText('DEAD RECKONING', 600, 620, 800); g.font = '700 84px "Arial Narrow",sans-serif'; g.fillText('ROTTERDAM', 600, 740, 520);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
+}
+export function makeHull(q) {
+  const P = [], I = []; const rows = 60, bow = 40, nx = S.length + bow, TOP = FCS + 2.6;
+  const pt = (i, j) => {
+    let y = -T + (TOP + T) * (j / rows), s; const st = yy => { const t = (i - S.length + 1) / bow, e = 1 - (1 - t) ** 1.6; return 120 + (stem(yy) - 120) * e; };
+    s = i < S.length ? S[i] : st(y); y = Math.min(topY(s), Math.max(keel(s), y)); if (i >= S.length) { s = st(y); if (i === nx - 1) return [0, y, -s]; } return [hb(s, y), y, -s];
+  };
   for (const side of [1, -1]) {
-    const o = P.length / 3; for (let i = 0; i < nx; i++) for (let j = 0; j <= rows; j++) { const p = pt(i, j); P.push(p[0] * side, p[1], p[2]); UV.push(-p[2], p[1]); }
+    const o = P.length / 3; for (let i = 0; i < nx; i++) for (let j = 0; j <= rows; j++) { const p = pt(i, j); P.push(p[0] * side, p[1], p[2]); }
     for (let i = 0; i < nx - 1; i++) for (let j = 0; j < rows; j++) { const a = o + i * (rows + 1) + j, b = a + rows + 1; if (side > 0) I.push(a, b, b + 1, a, b + 1, a + 1); else I.push(a, b + 1, b, a, a + 1, b + 1); }
   }
-  // transom
-  const o = P.length / 3; for (let j = 0; j <= rows; j++) { const p = pt(0, j); P.push(p[0], p[1], p[2], -p[0], p[1], p[2]); UV.push(-150, p[1], -150, p[1]); } for (let j = 0; j < rows; j++) { const a = o + j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); void N; void UV;
-  const mat = patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { key: 'hull', color: `
-    vec3 q=vLP; float s=-q.z; vec3 navy=vec3(.014,.028,.058), red=vec3(.24,.040,.030); vec3 an=normalize(vLN); vec4 g1=tri(uGrunge,q,an,.045), g2=tri(uGrunge,q,an,.31); float st=texture(uNoise,vec2(s*.035,q.y*.02)).a, st2=texture(uNoise,vec2(s*.13+.3,q.y*.045)).a;
-    float wl=3.2+(g2.b-.5)*.04; float isRed=smoothstep(wl+.03,wl-.03,q.y); vec3 c=mix(navy,red,isRed); c*=.82+.36*g1.b; roughnessFactor=mix(.42,.6,isRed)+(g2.b-.5)*.2; metalnessFactor=0.; diffuseColor.rgb=c;
-  ` });
-  const m = new THREE.Mesh(g, mat); m.layers.enable(2); m.layers.enable(3); void deckY; return m;
+  const o = P.length / 3; for (let j = 0; j <= rows; j++) { const p = pt(0, j); P.push(p[0], p[1], p[2], -p[0], p[1], p[2]); } for (let j = 0; j < rows; j++) { const a = o + j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  // bulbous bow: swept ellipse sections that melt into the forefoot
+  const NB = 26, MB = 30, ob = P.length / 3; for (let i = 0; i <= NB; i++) { const t = i / NB, s = 118 + 33.5 * t; const u = Math.max(0, (s - 134) / 17.5); const k = Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.3))); const gr = Math.min(1, Math.max(0, (s - 118) / 16)); const ry = 5.1 * k * (0.5 + 0.5 * gr), rx = 3.75 * k * (0.35 + 0.65 * gr), cy = -3.4 + 1.1 * u * u - 2 * (1 - gr); for (let j = 0; j <= MB; j++) { const a = (j / MB) * Math.PI * 2; const sy = Math.sin(a); P.push(Math.cos(a) * rx * (1 - 0.12 * sy), cy + sy * ry * (sy > 0 ? 1 : 0.95), -s); } }
+  for (let i = 0; i < NB; i++) for (let j = 0; j < MB; j++) { const a = ob + i * (MB + 1) + j, b = a + MB + 1; I.push(a, b + 1, b, a, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const mat = patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { key: 'hull', uniforms: { uDecal: { value: decals() } },
+    pars: `uniform sampler2D uDecal; vec3 hN; float hgtH;
+     float box2(vec2 p,vec2 b,float r){ vec2 d=abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
+     float dec(vec2 p, vec4 r, vec4 uv, float flip){ vec2 q=(p-r.xy)/r.zw; vec2 fw=fwidth(p)/r.zw; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 0.; if(flip<0.) q.x=1.-q.x; return texture(uDecal,vec2(mix(uv.x,uv.z,q.x),1.-mix(uv.w,uv.y,q.y))).r; }`,
+    color: `
+    vec3 q=vLP; float s=-q.z; float sd=sign(q.x); vec3 an=normalize(vLN); bool inner=!gl_FrontFacing; 
+    vec3 navy=vec3(.0135,.027,.056), red=vec3(.235,.050,.034); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
+    float st=texture(uNoise,vec2(u*.045,q.y*.012)).a, st2=texture(uNoise,vec2(u*.21+.3,q.y*.03)).a, st3=texture(uNoise,vec2(u*.9+.3,q.y*.06)).a, bl=texture(uNoise,vec2(u*.011,q.y*.02+.4)).r;
+    float wl=3.1+(g2.b-.5)*.05; float isRed=smoothstep(wl+.04,wl-.04,q.y);
+    // plating: seams every 2.9 m high, 11.6 m long, staggered
+    float pr=floor((q.y+11.5)/2.9); vec2 pl=vec2(fract(u/11.6+pr*.37)*11.6,fract((q.y+11.5)/2.9)*2.9); vec2 fp=fwidth(vec2(u,q.y))+1e-4; float sm=min(min(pl.x,11.6-pl.x)/max(fp.x,.018),min(pl.y,2.9-pl.y)/max(fp.y,.018)); float seam=(1.-smoothstep(.0,1.3,sm))*clamp(.03/max(fp.x,fp.y),.12,1.); vec2 pid=floor(vec2(u/11.6+pr*.37,pr)); float pt=fract(sin(dot(pid,vec2(12.98,78.23)))*43758.5);
+    navy*=.86+.28*pt; navy=mix(navy,navy*vec3(1.9,1.75,1.6)+.008,smoothstep(.45,.85,bl)*.55); navy=mix(navy,navy+vec3(.026,.028,.030),smoothstep(.55,.95,st*.6+st2*.4)*.6);
+    red*=.80+.30*pt; red=mix(red,vec3(.17,.075,.055),smoothstep(.35,.8,bl)*.55); red=mix(red,vec3(.30,.13,.10),smoothstep(.5,.9,st2)*.35);
+    vec3 c=mix(navy,red,isRed); c*=.80+.40*g1.b*.6+.40*g2.b*.4; c*=1.-.35*seam;
+    // rust: weeping from the deck edge and seams, scars at the bow, tide line
+    float top=smoothstep(3.,13.,q.y); float ru=smoothstep(.70,.93,st2*.55+st*.35+g2.r*.28)*(.35+.65*top); ru=max(ru,smoothstep(.80,.97,g1.r*.5+g2.r*.6)*.85); ru=max(ru,smoothstep(.55,.9,st3*.5+g2.r*.55)*smoothstep(1.4,.0,abs(q.y-3.2))*.55); ru=max(ru,seam*smoothstep(.5,.8,g2.r+st2*.3)*.7);
+    // chafe and rust under the anchors and along the shoulder
+    vec2 ap=vec2(s-131.5,q.y-9.); ru=max(ru,smoothstep(3.,.2,abs(ap.x-(9.-q.y)*.10))*smoothstep(1.,-1.,ap.y)*smoothstep(-8.,-1.,ap.y)*smoothstep(.35,.75,st3*.5+g2.r*.5)); 
+    vec3 rc=mix(vec3(.20,.080,.030),vec3(.10,.042,.022),g3.b); c=mix(c,rc,clamp(ru,0.,1.)*.80);
+    // slime and salt
+    float wetL=smoothstep(1.6+(st2-.5)*1.6,.2,q.y); c=mix(c,c*vec3(.55,.62,.55)+vec3(.0,.006,.003),wetL*.55); c+=vec3(.035)*smoothstep(.62,.95,st3)*smoothstep(8.,3.,q.y)*smoothstep(2.,3.2,q.y)*.6;
+    // markings
+    vec2 p2=vec2(s,q.y); float mk=0.; if(abs(q.x)>.4){ mk=max(mk,dec(p2,vec4(134.6-q.y*.0,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(115.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-138.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-1.,-6.,1.5,13.),vec4(.03,.0,.115,1.),sd));
+      mk=max(mk,dec(p2,vec4(126.2,4.2,2.3,2.0),vec4(.125,.0,.375,.25),-sd)); mk=max(mk,dec(p2,vec4(116.6,4.5,1.9,1.9),vec4(.39,.0,.61,.25),sd)); for(int i=0;i<4;i++) mk=max(mk,dec(p2,vec4(82.-float(i)*52.,5.2,1.5,2.3),vec4(.68,.0,.86,.25),sd)); }
+    if(s<-149.){ mk=max(mk,dec(vec2(q.x,q.y),vec4(-8.4,4.6,16.8,3.7),vec4(.17,.52,1.,.78),1.)); }
+    float worn=smoothstep(.15,.55,g2.r*.5+g3.b*.6); c=mix(c,vec3(.62,.62,.58),mk*(.55+.4*worn)*(1.-ru*.7));
+    // mooring deck openings in the stern: deep recesses with a lit interior and rails
+    vec2 op=vec2(0.); float hole=1e3; if(s<-149.4){ for(int i=-2;i<=2;i++) hole=min(hole,box2(vec2(q.x-float(i)*6.6,q.y-10.35),vec2(i==0?1.9:2.35,1.0),.35)); op=vec2(q.x,q.y-9.35); } else if(s<-134.&&abs(q.x)>8.){ for(int i=0;i<3;i++) hole=min(hole,box2(vec2(s+137.6+float(i)*4.1,q.y-10.35),vec2(1.35,1.0),.35)); op=vec2(s,q.y-9.35); }
+    if(hole<.12){ float in_=smoothstep(.02,-.02,hole); vec3 rec=mix(vec3(.055,.016,.011),vec3(.012,.010,.010),smoothstep(0.,1.6,op.y))*(.6+.6*g2.b); float rl=step(op.y,.95)*max(smoothstep(.035,.02,abs(op.y-.9)),max(smoothstep(.03,.015,abs(op.y-.5)),smoothstep(.03,.015,abs(fract(op.x/1.1)-.5)*1.1))); rec=mix(rec,vec3(.55),rl*.8); c=mix(mix(c,vec3(.02,.022,.026),smoothstep(.12,.04,hole)),rec,in_); sunK*=1.-in_*(1.-rl*.8); occl*=mix(1.,mix(.35,.8,rl),in_); }
+    // chocks at the bow
+    if(q.y>17.4&&s>108.&&!inner){ float h2=1e3; for(int i=0;i<7;i++){ float cs=110.5+float(i)*5.4+(i>3?-1.2:0.); h2=min(h2,box2(vec2(s-cs,q.y-18.75-smoothstep(130.,150.,s)*.7),vec2(.75,.42),.2)); } c=mix(c,vec3(.16,.055,.03)*(.6+.6*g2.b),smoothstep(.22,.16,h2)); c=mix(c,vec3(.012),smoothstep(.02,-.02,h2)); }
+    if(inner){ c=vec3(.205,.052,.036)*(.7+.5*g2.b); c=mix(c,rc,smoothstep(.75,1.,g1.r*.6+g2.r*.5)*.7); }
+    roughnessFactor=mix(.40,.62,isRed)+(g2.b-.5)*.22+ru*.35-wetL*.28; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
+    // plate distortion between frames
+    { float fr=sin(u*3.14159/3.1); float w1=texture(uNoise,vec2(u*.021,q.y*.05)).r, w2=tri(uGrunge,q,an,.12).a; hgtH=(w1*.055+w2*.020+fr*fr*.004-seam*.006)*(inner?0.:1.); }`,
+    normal: `{ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(hgtH), hy=dFdy(hgtH); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); vec3 gd=sign(det)*(hx*r1+hy*r2); float fw=length(fwidth(vLP.yz)); normal=normalize(abs(det)*normal-gd*smoothstep(1.2,.1,fw)); }`,
+  });
+  const m = new THREE.Mesh(g, mat); m.layers.enable(2); if (q.reflect) m.layers.enable(3); return m;
 }

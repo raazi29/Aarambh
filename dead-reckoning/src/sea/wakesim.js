@@ -32,7 +32,7 @@ export class WakeSim {
         // --- breaking bow wave peeling off the stem
         float x=c.z-s; float sz=max(b.y,0.); if(sz>.01){ float xs=x/mix(.34,1.,big); float wd=mix(.38,1.,big); float side=sign(n)*7.+c.y; float wob=texture(uNoise,vec2((xs-uT*U*1.0)/88.,side*.13)).r-.5; float wob2=texture(uNoise,vec2((xs-uT*U*1.0)/31.,side*.31+.2)).r-.5; float wb3=texture(uNoise,vec2((xs-uT*U*.8)/11.,side*.17+.5)).r-.5;
           float hs=hbreadth(i,clamp(s,-a.x,c.z)); float off=(1.8+xs*.115+wob*3.2*smoothstep(4.,30.,xs)+wb3*1.2)*wd; float e=an-hs-off; float wdt=(2.1+xs*.032)*wd; float prof=e>0.?exp(-e*e/(wdt*wdt*.32)):exp(-e*e/(wdt*wdt*3.4)); float env=smoothstep(-5.,9.,xs)*exp(-max(xs-13.,0.)/38.)*(1.+wob*1.1+wob2*.7); env=max(env,0.);
-          H+=sz*env*prof; float inr=smoothstep(hs+off+wdt*1.0,hs+off-wdt*.1,an)*smoothstep(-6.,1.,xs)*step(-7.,xs); float tail=exp(-max(xs-20.,0.)/50.); float crest=exp(-e*e/(wdt*wdt*.75)); float fo=(crest*1.5*(.55+n2)+inr*(.35+1.05*smoothstep(.42,.75,n2+n3*.25))*exp(-xs/36.))*tail*clamp(sz/(1.1*wd),0.,1.6); E=max(E,fo); B=max(B,inr*tail*.8*clamp(sz*.6,0.,1.));
+          H+=sz*env*prof; float inr=smoothstep(hs+off+wdt*1.0,hs+off-wdt*.1,an)*smoothstep(-6.,1.,xs)*step(-7.,xs); float tail=exp(-max(xs-20.,0.)/50.); float crest=exp(-e*e/(wdt*wdt*.75)); float fo=(crest*1.5*(.55+n2)+inr*(.35+1.05*smoothstep(.42,.75,n2+n3*.25))*exp(-xs/36.))*tail*clamp(sz/(1.1*wd),0.,1.6)*smoothstep(-6.,1.,xs); E=max(E,fo); B=max(B,inr*tail*.8*clamp(sz*.6,0.,1.));
           // splash collar on the bulb
           vec2 bb=vec2((s-c.z-3.*big)/(8.*wd),n/(6.5*wd)); float rb=length(bb); E=max(E,smoothstep(1.25,.6,rb)*smoothstep(.2,1.2,sz/wd)*(.45+n2)); H+=sz*.35*exp(-rb*rb*1.6); }
         // turbulent boundary layer along the sides

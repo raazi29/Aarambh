@@ -14,7 +14,7 @@ export const U = {
 };
 export const ENV_GLSL = `
 ${PANO}
-uniform sampler2D uPano; uniform float uPanoLod; uniform vec3 uSH[9]; uniform vec3 uCam; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uHazeD; uniform vec3 uHazeTint; uniform float uTime; uniform vec4 uFlash; uniform float uSunK; uniform float uClip;
+uniform sampler2D uPano; uniform float uPanoLod; uniform vec3 uSH[9]; uniform vec3 uCam; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uHazeD; uniform vec3 uHazeTint; uniform float uTime; uniform vec4 uFlash; uniform float uSunK; uniform float uClip; uniform float uNight;
 vec3 shIrr(vec3 n){ return max(vec3(0.),(uSH[0]*0.886227+ (uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)*1.023328 + uSH[4]*0.858086*n.x*n.y+uSH[5]*0.858086*n.y*n.z+uSH[7]*0.858086*n.x*n.z+uSH[6]*(0.743125*n.z*n.z-0.247708)+uSH[8]*0.429043*(n.x*n.x-n.y*n.y))) + uFlash.rgb*uFlash.a*(.6+.4*n.y)*.6; }
 vec3 panoL(vec3 d,float lod){ vec3 c=textureLod(uPano,dirToPano(vec3(d.x,abs(d.y),d.z)),lod).rgb; return d.y<0.? mix(c,c*vec3(.18,.22,.24),smoothstep(0.,-.12,d.y)):c; }
 vec3 hazeCol(vec3 d){ return textureLod(uPano,dirToPano(normalize(vec3(d.x,max(d.y,0.)+.022,d.z))),4.).rgb*uHazeTint; }

@@ -55,7 +55,7 @@ void main(){
   float fh=(foam*(dense-.45)); vec2 fs=vec2(dFdx(fh),dFdy(fh)); 
   slope*=1.-.35*solid; float sig2=unres; float sig=sqrt(max(sig2*.5,1e-5));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)); float side=dot(N,V); if(side<.02) N=normalize(N+V*(.02-side+.01));
-  vec2 vh=normalize(V.xz+1e-5); float gz=1.-smoothstep(.0,.42,V.y); vec3 Nr=normalize(N+vec3(vh.x,0.,vh.y)*sig*gz*1.05); float nv=max(dot(Nr,V),.0);
+  vec2 vh=normalize(V.xz+1e-5); float gz=1.-smoothstep(.0,.42,V.y); vec3 Nr=normalize(N+vec3(vh.x,0.,vh.y)*sig*gz*1.05); float nv=clamp(dot(Nr,V),0.,1.);
   float rough=clamp(sqrt(sig2)*1.05+.012,.012,.8);
   float Fm=.02+.98*pow(1.-nv,5.*exp(-2.69*rough))/(1.+22.7*pow(rough,1.5));
   // ---- lighting
@@ -64,7 +64,7 @@ void main(){
   // planar reflection of ship and port, smeared by the waves
   if(uReflOn>.5){ vec4 rp=uReflM*vec4(vW.x,min(vW.y,0.)*0.,vW.z,1.); vec2 ruv=rp.xy/rp.w*.5+.5; vec2 off=-(N.xz)*vec2(1.); vec3 vr=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; ruv.x+=vr.x*.42*uCalm; ruv.y+=-abs(vr.z)*.25*uCalm+vr.y*.3*uCalm; vec4 acc=vec4(0.); float st=(.012+sig*.16); for(int i=0;i<5;i++){ float k=(float(i)-1.2)*st; acc+=texture(uRefl,clamp(ruv+vec2(sin(float(i)*2.4)*st*.12,k),.001,.999)); } acc*=.2; float in_=smoothstep(0.,.04,ruv.y)*smoothstep(1.,.9,ruv.y); refl=mix(refl,acc.rgb/max(acc.a,.02),acc.a*in_*uReflOn); }
   // sun glitter, energy-conserving over resolved + unresolved slopes
-  vec3 H=normalize(L+V); float nh=max(dot(N,H),1e-3); float al=max(sig2*1.0+.0009,.0009); float t2h=(1.-nh*nh)/(nh*nh); float Dm=exp(-t2h/al)/(3.14159*al*nh*nh*nh*nh); float vh2=max(dot(V,H),0.); float Fs=.02+.98*pow(1.-vh2,5.); float nl=max(dot(N,L),0.); float gv=max(dot(N,V),.12); vec3 spec=sunC*min(Dm*Fs/(4.*gv)*smoothstep(0.,.08,L.y+.05),220.)*smoothstep(-.02,.05,nl+.03);
+  vec3 H=normalize(L+V); float nh=clamp(dot(N,H),.02,1.); float al=max(sig2*1.0+.0009,.0009); float t2h=(1.-nh*nh)/(nh*nh); float Dm=exp(-t2h/al)/(3.14159*al*nh*nh*nh*nh); float vh2=clamp(dot(V,H),0.,1.); float Fs=.02+.98*pow(1.-vh2,5.); float nl=max(dot(N,L),0.); float gv=clamp(dot(N,V),.12,1.); vec3 spec=sunC*min(Dm*Fs/(4.*gv)*smoothstep(0.,.08,L.y+.05),220.)*smoothstep(-.02,.05,nl+.03);
   // water body: upwelling light, crest transmission, bubbles
   vec3 E=shIrr(vec3(0.,1.,0.)); vec3 Es=E+sunC*max(L.y,.05)*.9; vec3 body=uBody*Es*.3183;
   float crest=smoothstep(uCrest.x,uCrest.y,vH); float thin=clamp(1.-ev,0.,1.); float back=pow(max(dot(normalize(vec3(L.x,.0,L.z)),-V)*.5+.5,0.),3.); float facing=pow(clamp(dot(N,V),0.,1.),1.2); float slopeT=clamp(length(slope)*1.6,0.,1.);
@@ -80,7 +80,7 @@ void main(){
   col=mix(col,fc,foam*.96);
   col+=uFlash.rgb*uFlash.a*(Fm*.7+foam*.35);
   float hz=hazeF(dist,uCam.y,0.); col=mix(col,hazeCol(-V),hz);
-  gl_FragColor=vec4(col,1.);
+  if(!(col.r+col.g+col.b<1e6)) col=refl; gl_FragColor=vec4(clamp(col,0.,900.),1.);
 }`;
 
 export class Ocean {

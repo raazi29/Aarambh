@@ -20,7 +20,7 @@ export class Weather {
   compute() {
     const k = this.kts, o = this.over; this.sun();
     this.windMs = k * 0.5144; const to = (this.from + 180) * Math.PI / 180; this.windTo = [Math.sin(to), -Math.cos(to)];
-    this.force = force(k); this.hsOpen = tab(HS, k); this.hs = this.hsOpen * this.shelter; this.young = 1; this.tp = Math.max(2.2, 3.5 * Math.sqrt(Math.max(this.hs, 0.12)));
+    this.force = force(k); this.hsOpen = tab(HS, k); this.hs = this.hsOpen * this.shelter; this.young = 1; { const r = THREE.MathUtils.smoothstep(this.hs, 1.8, 4.6); this.tp = Math.max(2.2, (3.5 - 0.3 * r) * Math.sqrt(Math.max(this.hs, 0.12))); this.tail = 1 - 0.55 * r; this.smax = 12 + 10 * r; this.cross = 0.53 - 0.13 * r; }
     const storm = THREE.MathUtils.smoothstep(k, 26, 60); this.storm = storm; const low = 1 - THREE.MathUtils.smoothstep(this.sunEl, 0.05, 0.45);
     this.sunE = 21; this.mie = 4e-6 * (1.3 + low * 2.2 + storm * 1.2);
     this.cover = tab([[0, 0.36], [12, 0.44], [18, 0.5], [33, 0.66], [45, 0.85], [60, 1.02]], k); this.cdens = tab([[0, 0.55], [18, 0.75], [33, 1.5], [60, 2.2]], k); this.cbase = tab([[0, 1700], [18, 1350], [33, 1000], [60, 520]], k); this.cthick = tab([[0, 800], [18, 1050], [33, 1700], [60, 2600]], k);

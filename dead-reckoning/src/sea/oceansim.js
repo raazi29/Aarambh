@@ -13,7 +13,8 @@ uniform float uDepth;
 const float GR=9.81;
 float tailK(float k){ return exp(-k*k*1.6e-4)/(1.+pow(k/1.6,1.1)*.9); } // short waves saturate: keeps the mean square slope at the values measured at sea
 float qnorm(float s){ float s2=s*s; float s3=s2*s; float s4=s3*s; return s<5. ? -0.000564*s4+0.00776*s3-0.044*s2+0.192*s+0.163 : -4.80e-08*s4+1.07e-05*s3-9.53e-04*s2+5.90e-02*s+3.93e-01; }
-float jon(float w, vec4 p){ float sg=w<=p.x?0.07:0.09; float r=exp(-(w-p.x)*(w-p.x)/(2.*sg*sg*p.x*p.x)); float q=p.x/w; return p.z*GR*GR*pow(w,-5.)*exp(-1.25*q*q*q*q)*pow(p.y,r); }
+uniform float uTail; // energy left above twice the peak frequency: lower = cleaner, longer-crested seas
+float jon(float w, vec4 p){ float sg=w<=p.x?0.07:0.09; float r=exp(-(w-p.x)*(w-p.x)/(2.*sg*sg*p.x*p.x)); float q=p.x/w; return p.z*GR*GR*pow(w,-5.)*exp(-1.25*q*q*q*q)*pow(p.y,r)*mix(1.,uTail,smoothstep(1.4,2.7,w/p.x)); }
 float spread(float w, vec4 p, vec2 kd, vec2 d){ float s = w<=p.x ? p.w*pow(w/p.x,5.) : p.w*pow(w/p.x,-2.5); s=clamp(s,0.9,60.); float c=dot(kd,d); float c2=max(0.,0.5+0.5*c); return qnorm(s)*pow(c2,s); }
 float S2D(vec2 k){ float kl=length(k); float th=min(1.,tanh(min(kl*uDepth,15.))); float w=sqrt(GR*kl*th); float dw=GR*(th + kl*uDepth*(1.-th*th))/(2.*w); vec2 kd=k/kl;
   float e = jon(w,uSea)*spread(w,uSea,kd,uDirs.xy) + (uSwell.z>0.? jon(w,uSwell)*spread(w,uSwell,kd,uDirs.zw):0.);
@@ -24,15 +25,16 @@ uniform int N; uniform vec4 uPatch; uniform vec4 uCutLo; uniform vec4 uCutHi;
 void tile(out ivec2 n, out int c, out vec2 k){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 t=p/N; c=t.x+t.y*2; n=p-t*N; ivec2 m=n; if(m.x>=N/2)m.x-=N; if(m.y>=N/2)m.y-=N; k=vec2(m)*6.28318530718/uPatch[c]; }
 `;
 
-export function seaParams({ hs, tp, gamma = 3.3, smax = 12 }) {
+const tailJS = (x, T) => { const t = Math.min(1, Math.max(0, (x - 1.4) / 1.3)); return 1 + (T - 1) * t * t * (3 - 2 * t); };
+export function seaParams({ hs, tp, gamma = 3.3, smax = 12, tail = 1 }) {
   const wp = (2 * Math.PI) / tp; let m0 = 0; const dw = wp / 60;
   for (let w = wp * 0.4; w < wp * 12; w += dw) {
     const sg = w <= wp ? 0.07 : 0.09, r = Math.exp(-((w - wp) ** 2) / (2 * sg * sg * wp * wp));
-    m0 += G * G * w ** -5 * Math.exp(-1.25 * (wp / w) ** 4) * gamma ** r * dw;
+    m0 += G * G * w ** -5 * Math.exp(-1.25 * (wp / w) ** 4) * gamma ** r * dw * tailJS(w / wp, tail);
   }
   return [wp, gamma, hs > 0 ? (hs / 4) ** 2 / m0 : 0, smax];
 }
-const jonJS = (w, p) => { const sg = w <= p[0] ? 0.07 : 0.09, r = Math.exp(-((w - p[0]) ** 2) / (2 * sg * sg * p[0] * p[0])); return p[2] * G * G * w ** -5 * Math.exp(-1.25 * (p[0] / w) ** 4) * p[1] ** r; };
+const jonJS = (w, p, T = 1) => { const sg = w <= p[0] ? 0.07 : 0.09, r = Math.exp(-((w - p[0]) ** 2) / (2 * sg * sg * p[0] * p[0])); return p[2] * G * G * w ** -5 * Math.exp(-1.25 * (p[0] / w) ** 4) * p[1] ** r * tailJS(w / p[0], T); };
 
 export class OceanSim {
   constructor(gp, { N = 256, float32 = true } = {}) {
@@ -82,19 +84,19 @@ export class OceanSim {
   // sea: {hs,tp,gamma,smax,dir:[x,z]}, swell likewise
   setSea(sea, swell, depth = 400) {
     const key = JSON.stringify([sea, swell, depth]);
-    if (key === this.key) return; this.key = key; this.dirty = true;
+    if (key === this.key) return; this.key = key; this.dirty = true; this.tail = sea.tail ?? 1;
     this.pSea = seaParams(sea); this.pSwell = swell && swell.hs > 0.01 ? seaParams(swell) : [1, 1, 0, 1];
     this.dirs = [sea.dir[0], sea.dir[1], ...(swell ? swell.dir : sea.dir)]; this.depth = depth; this.hs = Math.hypot(sea.hs, swell ? swell.hs : 0);
     for (let c = 0; c < 4; c++) { // mean square slope of each band drives the unresolved roughness
       let s = 0; const lo = Math.max(CUT[c], 0.003), hi = Math.min(CUT[c + 1], 180), n = 160;
-      for (let i = 0; i < n; i++) { const k = lo * (hi / lo) ** ((i + 0.5) / n), dk = k * Math.log(hi / lo) / n, w = Math.sqrt(G * k), dwdk = G / (2 * w); s += k * k * (jonJS(w, this.pSea) + (this.pSwell[2] ? jonJS(w, this.pSwell) : 0)) * dwdk * dk * Math.exp(-k * k * 1.6e-4) / (1 + (k / 1.6) ** 1.1 * 0.9); }
+      for (let i = 0; i < n; i++) { const k = lo * (hi / lo) ** ((i + 0.5) / n), dk = k * Math.log(hi / lo) / n, w = Math.sqrt(G * k), dwdk = G / (2 * w); s += k * k * (jonJS(w, this.pSea, sea.tail) + (this.pSwell[2] ? jonJS(w, this.pSwell, sea.tail) : 0)) * dwdk * dk * Math.exp(-k * k * 1.6e-4) / (1 + (k / 1.6) ** 1.1 * 0.9); }
       this.mss[c] = s;
     }
   }
   update(t) {
     const { gp, N, A } = this; const vp = [0, 0, A, A];
     const common = { N, uPatch: PATCH, uCutLo: CUT.slice(0, 4), uCutHi: CUT.slice(1, 5), uDepth: this.depth };
-    if (this.dirty) { this.dirty = false; gp.run(this.pInit, [this.h0], vp, { ...common, uSea: this.pSea, uSwell: this.pSwell, uDirs: this.dirs, uGauss: this.gauss }); }
+    if (this.dirty) { this.dirty = false; gp.run(this.pInit, [this.h0], vp, { ...common, uSea: this.pSea, uSwell: this.pSwell, uTail: this.tail, uDirs: this.dirs, uGauss: this.gauss }); }
     let s = 0;
     gp.run(this.pEvolve, this.ping[0], vp, { ...common, uH0: this.h0, uT: t });
     for (const hor of [1, 0]) for (let i = 0; i < this.stages; i++) {

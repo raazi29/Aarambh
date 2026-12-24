@@ -27,7 +27,7 @@ const FRAG = `
 ${COMMON}
 ${SHADOW_GLSL}
 uniform highp sampler2DArray uFoam; uniform float uReflK,uShelf; uniform sampler2D uLace,uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4]; uniform vec4 uBurstS[4];
-uniform vec3 uBody,uSSS,uBub; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform vec2 uRip; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
+uniform vec3 uBody,uSSS,uBub; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform vec2 uRip; uniform float uHs,uWakeK,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
 varying vec2 vXZ; varying vec3 vW; varying float vH; varying float vD;
 /* foam cover. uLace holds ranks from a simulation of drifting foam at three ages, so cutting it at 1-q covers the fraction q with real membranes, junctions and holes */
 float age(vec3 c,float q){ return mix(mix(c.b,c.g,smoothstep(.10,.30,q)),c.r,smoothstep(.34,.70,q)); }
@@ -59,7 +59,7 @@ void main(){
   // foam pattern resampled coarser with distance, so patches keep their membranes instead of blurring into pale discs
   float clump=smoothstep(.30,.70,texture(uFoamTex,fw/97.).a*.6+texture(uFoamTex,fw/41.).a*.4);
   float fr=clamp(fF.r,0.,1.), lc=smoothstep(.30,1.18,fF.g)*.92, wl=clamp(fF.a,0.,1.);
-  float qF=fr*fr*.98, qL=pow(lc,.8)*.40*(.45+1.0*clump), qW=pow(wl,.7)*(.05+.50*clump)*mix(1.,.72,smoothstep(2.,4.,uHs)); float qB=0.;
+  float qF=fr*fr*.98, qL=pow(lc,.8)*.40*(.45+1.0*clump), qW=pow(wl,.7)*(.06+.62*clump)*mix(1.,.72,smoothstep(2.,4.,uHs))*uWakeK; float qB=0.;
   // white water thrown down around the bow by each burst: spreads outward, then thins to lace
   if(abs(sp.x)<62.&&sp.z<-30.){ float s0=-sp.z, hb0=s0>138.?0.:texture(uHullTex,vec2((s0+152.)/304.,.36)).r, dd=s0>138.?length(vec2(sp.x,s0-138.)):abs(sp.x)-hb0; for(int i=0;i<4;i++){ vec4 b=uBurstS[i]; if(b.y<.01||b.x<=0.) continue; float a=b.x, ra=mix(5.,46.*mix(.7,1.75,b.w*b.w),1.-exp(-a*.55))*b.y; float al=smoothstep(-4.,6.,138.+4.-s0)*smoothstep(0.,1.,(s0-(34.-a*8.))/40.); float q=smoothstep(ra*1.15,ra*.35,dd+(dense-.5)*ra*.9)*al*smoothstep(.15,.9,a)*exp(-max(a-4.,0.)*.28); qB=max(qB,q*min(b.y,1.)); } }
   float q=1.-(1.-qF)*(1.-qL)*(1.-qW)*(1.-qB*.92); q=min(q,.97); float foam=0., thick=0., fine=.5, wmilk=1.-(1.-qW)*(1.-qB*.9)*(1.-qF*.35);
@@ -119,7 +119,7 @@ export class Ocean {
       uWakeR: x(new THREE.Vector4()), uFoamR0: x(new THREE.Vector4()), uFoamR1: x(new THREE.Vector4()), uF0: x(new THREE.Vector2()), uF1: x(new THREE.Vector2()), uFW: x(new THREE.Vector2()), uFmod: x(new THREE.Vector2()),
       uMss: x(new THREE.Vector4()), uScene: x(null), uDepth: x(null), uRefl: x(null), uReflM: x(new THREE.Matrix4()), uReflOn: x(0), uRes: x(new THREE.Vector2()), uNF: x(new THREE.Vector4()),
       uTug: x([0, 1, 2, 3].map(() => new THREE.Vector4())), uTugD: x([0, 1, 2, 3].map(() => new THREE.Vector4())),
-      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uBub: x(new THREE.Color(0.105, 0.2, 0.182)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1), uShelf: x(1.3), uRip: x(new THREE.Vector2(0.78, 0.55)),
+      uWakeK: x(1), uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uBub: x(new THREE.Color(0.105, 0.2, 0.182)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1), uShelf: x(1.3), uRip: x(new THREE.Vector2(0.78, 0.55)),
     };
     for (const k of Object.keys(U)) u[k] = U[k];
     const N = sim.N;

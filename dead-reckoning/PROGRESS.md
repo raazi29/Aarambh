@@ -15,6 +15,19 @@ the two apart. Scores are never raised without a new screenshot.
 
 ## Scores
 
+### Round 1 (first full set, average 5.2)
+
+| Shot | Wave shape | Water colour | Foam, spray | Sky, light | Ship detail | Materials | Port | Scale | Interface |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5 | 5 | 4.5 | 5.5 | 4.5 | 4.5 | n/a | 6 | 7.5 |
+| 2 | 5 | 5 | 4 | 4.5 | 5.5 | 4.5 | n/a | 6 | 8 |
+| 3 | 4.5 | 5.5 | 3.5 | 5 | 5.5 | 4 | 5 | 6 | 8 |
+| 4 | 4.5 | 5 | 5 | 5.5 | 5.5 | 5 | 5 | 6.5 | 8 |
+| 5 | 4 | 5 | 4 | 4.5 | 6 | 5.5 | 5 | 6.5 | 7 |
+| 6 | 4.5 | 4.5 | 4.5 | 5.5 | 5 | 5 | 5.5 | 6 | 6.5 |
+| 7 | 5 | 5 | 4 | 5.5 | 5.5 | 4.5 | 5 | 6 | 8 |
+| 8 | 4 | 4.5 | 3.5 | 5.5 | 4.5 | 4.5 | 5 | 6 | 6.5 |
+
 <!-- SCORES -->
 
 ## Where the game differs from the images on purpose
@@ -44,5 +57,13 @@ the two apart. Scores are never raised without a new screenshot.
 - **No 3D models were attached.**
 
 ## Log
+
+### Round 1
+- Worst five, from the reviewer: bow wave reads as fog, water surface reads as horizontal streaks, foam is one
+  uniform net, sky and light are flat, hull and container surfaces look procedural.
+- Worked: wave-following bow roller, foam lace that stays crisp with distance, golden sun track, gust patches.
+- Did not work: a purely volumetric bow wave. It has no surface, so it cannot show a green face or a curl.
+- Next: put the bow wave into the sea surface itself, widen the short-wave directions, stretch wake foam along
+  the track, fix the hull's tiled highlight, dark container seams.
 
 <!-- LOG -->

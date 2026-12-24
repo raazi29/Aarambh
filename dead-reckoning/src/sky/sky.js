@@ -13,7 +13,7 @@ float hg(float c,float g){ float k=1.+g*g-2.*g*c; return (1.-g*g)/(12.566371*k*s
 `;
 const CLOUD = `
 uniform sampler3D uN3; uniform sampler2D uN2; uniform vec4 uCloud; // coverage, density, base, thickness
-uniform vec3 uCloudOff; uniform vec4 uCloud2; // detail erosion, scale, storm roll, type
+uniform vec3 uCloudOff; uniform float uCSoft; uniform vec4 uCloud2; // detail erosion, scale, storm roll, type
 float rmp(float x,float a,float b,float c,float d){ return c+(clamp(x,min(a,b),max(a,b))-a)/(b-a)*(d-c); }
 vec4 n3(vec3 u,float lod){ float R=float(textureSize(uN3,0).x); u=u*R+.5; vec3 i=floor(u), f=u-i; u=(i+f*f*f*(f*(f*6.-15.)+10.)-.5)/R; return textureLod(uN3,u,lod); } // quintic weights hide the texel lattice
 float cloudD(vec3 p,float h,float lod,bool cheap){
@@ -26,7 +26,7 @@ float cloudD(vec3 p,float h,float lod,bool cheap){
   float b=mix(n.x,fb,.5)*grad; float d=clamp((b-(1.-cov)*.82)/(1.-(1.-cov)*.82),0.,1.)*mix(.5,1.,cov);
   if(d<=0.) return 0.; if(cheap) return min(d*1.6,1.)*uCloud.y;
   float N=float(textureSize(uN3,0).x), l0=log2(max(lod,1.)*N/(4600.*sc))+.4; vec4 e=textureLod(uN3,s*vec3(4.7)+vec3(uCloudOff.y*2e-4,0.,0.),max(l0+2.23,0.)); vec4 e2=textureLod(uN3,s*vec3(13.1),max(l0+3.71,0.)); float er=e.y*.42+e.z*.30+e2.y*.28; er=mix(er,1.-er,clamp(h*3.,0.,1.));
-  d=clamp((d-er*uCloud2.x)/(1.-er*uCloud2.x),0.,1.); d=1.-pow(1.-d,2.2); return d*uCloud.y; }
+  d=clamp((d-er*uCloud2.x)/(1.-er*uCloud2.x),0.,1.); d=mix(1.-pow(1.-d,2.2),d*d*(3.-2.*d),uCSoft); return d*uCloud.y; }
 `;
 
 export class Sky {
@@ -47,14 +47,14 @@ export class Sky {
     this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec4 uHaze; uniform float uGlow,uMood; uniform float uSeed,uCirrus,uShaft,uShSize; uniform vec2 uCamOff; uniform int uSteps; layout(location=0) out vec4 o;
       void main(){ vec3 d=panoToDir(vUv); float c=dot(d,uSun); vec3 gloom=mix(vec3(1.),mix(mix(vec3(.13,.145,.165),vec3(.30,.33,.37),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z); vec3 sky=texture(uLut,vUv).rgb*gloom; vec3 rnd=hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
        // high cirrus / altostratus veil
-       float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; float ci=texture(uN2,cp/vec2(52000.,21000.)).r*.6+texture(uN2,cp/vec2(9000.,17000.)).r*.3+texture(uN2,cp/3900.).b*.1; ci=smoothstep(.62-uCirrus*.42,1.05-uCirrus*.2,ci)*uCirrus; vec3 cic=uSunC*(hg(c,.7)*1.6+.07)+uAmbT*.9; float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.75*cfade);
+       float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; float ci=texture(uN2,cp/vec2(52000.,21000.)).r*.6+texture(uN2,cp/vec2(9000.,17000.)).r*.3+texture(uN2,cp/3900.).b*.1; ci=smoothstep(.62-uCirrus*.42,1.05-uCirrus*.2,ci)*uCirrus; vec3 cic=uSunC*(hg(c,.7)*1.6+.07)+uAmbT*.9; float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.75*cfade); /* under heavy weather the gaps open onto a second, smooth layer, not onto clear sky */ { float vn=texture(uN2,cp/vec2(64000.,30000.)+.31).r; vec3 veil=vec3(dot(uSunC,vec3(.3,.6,.1)))*(.050+.16*smoothstep(.30,.70,vn)*(.35+.65*pow(max(c*.5+.5,0.),3.))+.55*pow(max(c,0.),18.))*vec3(.93,1.,1.07); sky=mix(sky,veil,uHaze.z*.88*cfade); }
        float t0=atm(0.,d.y,RE+uCloud.z), t1=atm(0.,d.y,RE+uCloud.z+uCloud.w); float tm; vec3 L=vec3(0.); float T=1.; float dist=0.,wsum=0.;
        if(t0<90000.){ tm=min(t1,t0+20000.); float g0=float(uSteps)/48.; float t=t0+min(t0*.03,uCloud.w*.05)*rnd.x; bool near=false; int miss=0; float last=0.; float ph=mix(hg(c,.72),hg(c,-.15),.35)+.012; vec3 org=vec3(uCamOff.x,0.,uCamOff.y);
         for(int i=0;i<uSteps*2;i++){ if(t>tm) break; float base=clamp(t*.024/g0,uCloud.w*.045/g0,620./g0); vec3 p=d*t; float r=length(vec3(p.x,p.y+RE,p.z)); float alt=r-RE; float h=(alt-uCloud.z)/uCloud.w; vec3 wp=vec3(p.x+org.x,alt,p.z+org.z); float de;
          if(!near){ de=cloudD(wp,h,0.,true); if(de<=.001){ last=base*1.3; t+=last; continue; } near=true; miss=0; t-=last*(.8+.15*rnd.y); last=base*.25; if(t<=t0){ t=t0+base*.25*rnd.z; } else continue; } // coarse search with the uneroded shape, then creep up on the surface
          de=cloudD(wp,h,base*.25,false); if(de<=.001){ miss++; if(miss>7) near=false; last=base*.25; t+=last; continue; } miss=0;
          float od=0.; float ls=uCloud.w*.07; vec3 lp=wp; float lh=h; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,0.,true)*ls; ls*=1.7; }
-         float e=de*.016; od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.10*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
+         float e=de*.016*mix(1.,.38,uCSoft); od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.10*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
          float skyV=exp(-min(de,1.4)*(1.-h)*uCloud.w*.0016)*.9+.1; vec3 amb=mix(uAmbB*.55,uAmbT,smoothstep(0.,1.,h))*skyV*.5+uAmbB*.10*(1.-h); vec3 S=uSunC*b*mix(vec3(1.),vec3(.80,.95,1.16),1.-exp(-od*.5))*12.566*.32+amb*vec3(.36,.44,.54)*mix(1.45,.85,clamp(od*.12,0.,1.));
          float ds=clamp(.42/e,base*.16,base); float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.02) break; last=ds; t+=ds; } }
        float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z); float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)*(1.-T*.0)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.46+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z); { vec2 mp=(d*max(t0,1.)).xz+uCloudOff.xz+uCamOff; float mb=textureLod(uN2,mp/vec2(31000.,24000.)+.13,0.).r*.62+textureLod(uN2,mp.yx/9800.+.51,0.).r*.38; float sa=pow(max(c,0.),3.); float md=smoothstep(.34,.66,mb+.20*sa-.06); L*=mix(1.,mix(.50,1.42,md),uMood*smoothstep(90000.,30000.,t0)); } vec3 col=sky*T+L; col=mix(col,dot(col,vec3(.24,.62,.14))*vec3(.90,.995,1.10),uHaze.w); { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-max(d.y,0.)*9.); float g=uGlow*(lowB*(.05+.95*pow(ca,9.))+.35*pow(max(c,0.),14.)); g=min(g,1.); col*=mix(mix(vec3(1.),vec3(.95,1.,1.08),uGlow),vec3(1.26,.985,.70),g); } float skyT=T*(1.-ci*.7);
@@ -85,7 +85,7 @@ export class Sky {
     const e = od.map(v => Math.exp(-v)), l = e[0] * 0.35 + e[1] * 0.5 + e[2] * 0.15; return e.map(v => (v + (l - v) * 0.46) * f);
   }
   uniforms(w, cam) {
-    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize };
+    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCSoft: w.csoft, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize };
   }
   // full = render the whole panorama now (loading / test mode); otherwise one strip per frame
   update(w, cam, dt, full = 0, skip = false) {

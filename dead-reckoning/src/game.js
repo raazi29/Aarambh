@@ -56,7 +56,7 @@ export class Game {
   }
   // ---- simulation -------------------------------------------------------
   setSea() { const w = this.w, a = 0.42, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
-    this.sim.setSea({ hs: w.hs * 0.9, tp: w.tp, gamma: 3.0, smax: 13, dir: w.windTo }, { hs: w.hs * 0.44 * w.young, tp: w.tp * 0.54, gamma: 1.6, smax: 7, dir: d }, this.depth || 200); }
+    this.sim.setSea({ hs: w.hs * 0.85, tp: w.tp * 0.94, gamma: 3.0, smax: 12, dir: w.windTo }, { hs: w.hs * 0.53 * w.young, tp: w.tp * 0.64, gamma: 2.2, smax: 9, dir: d }, this.depth || 200); }
   vessels() { const s = this.state; const list = [{ x: s.x, z: s.z, psi: s.psi, u: s.u, L: 300, B: 37, ship: true, bowAmp: s.bowAmp, kappa: 0, wash: Math.abs(s.rpm) / 90, stem: STEMW }]; if (this.traffic) for (const t of this.traffic.wakes()) list.push(t); return list; }
   simulate(dt) {
     const { gp, w } = this; this.time += dt; w.update(dt); this.setSea(); gp.begin();

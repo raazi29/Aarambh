@@ -54,8 +54,8 @@ export class Sky {
          if(!near){ de=cloudD(wp,h,0.,true); if(de<=.001){ last=base*1.3; t+=last; continue; } near=true; miss=0; t-=last*(.8+.15*rnd.y); last=base*.25; if(t<=t0){ t=t0+base*.25*rnd.z; } else continue; } // coarse search with the uneroded shape, then creep up on the surface
          de=cloudD(wp,h,base*.25,false); if(de<=.001){ miss++; if(miss>7) near=false; last=base*.25; t+=last; continue; } miss=0;
          float od=0.; float ls=uCloud.w*.07; vec3 lp=wp; float lh=h; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,0.,true)*ls; ls*=1.7; }
-         float e=de*.016; od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.16*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
-         float skyV=exp(-min(de,1.4)*(1.-h)*uCloud.w*.0016)*.9+.1; vec3 amb=mix(uAmbB*.55,uAmbT,smoothstep(0.,1.,h))*skyV*.5+uAmbB*.10*(1.-h); vec3 S=uSunC*b*mix(vec3(1.),vec3(.80,.95,1.16),1.-exp(-od*.5))*12.566*.32+amb*vec3(.52,.62,.74);
+         float e=de*.016; od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.10*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
+         float skyV=exp(-min(de,1.4)*(1.-h)*uCloud.w*.0016)*.9+.1; vec3 amb=mix(uAmbB*.55,uAmbT,smoothstep(0.,1.,h))*skyV*.5+uAmbB*.10*(1.-h); vec3 S=uSunC*b*mix(vec3(1.),vec3(.80,.95,1.16),1.-exp(-od*.5))*12.566*.32+amb*vec3(.36,.44,.54)*mix(1.45,.85,clamp(od*.12,0.,1.));
          float ds=clamp(.42/e,base*.16,base); float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.02) break; last=ds; t+=ds; } }
        float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb; float A=1.-T; L=mix(L,mix(hz,uAmbB*1.1,uHaze.y)*A,fog); vec3 col=sky*T+L; float skyT=T*(1.-ci*.7);
        // crepuscular rays: single scattering in the haze below cloud base, shadowed by the cloud map

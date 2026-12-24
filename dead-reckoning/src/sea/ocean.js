@@ -51,7 +51,7 @@ void main(){
   // storm streaks aligned with the wind
   float stk=texture(uFoamTex,vec2(wuv.x/70.,wuv.y/170.)).b*.6+texture(uFoamTex,vec2(wuv.x/23.,wuv.y/75.)+.3).b*.4; float streak=smoothstep(.62-uWind.w*.28,.86-uWind.w*.25,stk+.10*clamp(vH/max(uHs,.5),-1.,1.))*uWind.w; 
   vec4 t1=texture(uFoamTex,fw/21.), t2=texture(uFoamTex,fw.yx/7.7+.4); float web=max(t1.r,t2.r*.8*(.6+.5*t1.a)); float dense=t2.g*.6+t1.g*.4; float far=smoothstep(.12,.7,mj);
-  float lc=clamp(fF.g,0.,1.); lc=max(lc,streak*.62); float lace=smoothstep(1.02-lc*.93,1.22-lc*.82,web); lace=mix(lace,lc*lc*.62,far); float fr=clamp(fF.r,0.,1.); float solid=smoothstep(.95-fr*1.05,1.35-fr*.95,dense+.15*t1.a); solid=mix(solid,fr*fr*.9,far); float foam=clamp(max(lace*.86*smoothstep(0.,.25,lc),solid),0.,1.); foam=max(foam,streak*.35*far);
+  float lc=clamp(fF.g,0.,1.); lc=max(lc,streak*.62); float lace=smoothstep(1.02-lc*.93,1.22-lc*.82,web); lace=mix(lace,lc*lc*.62,far); float fr=clamp(fF.r,0.,1.); vec4 t3=texture(uFoamTex,fw/3.1+.17); float hol=dense*.55+t3.g*.25+t1.r*.34+t2.r*.14; float solid=smoothstep(1.08-fr*.92,1.38-fr*.80,hol+.12*t1.a); solid=mix(solid,fr*fr*.8,far); float foam=clamp(max(lace*.86*smoothstep(0.,.25,lc),solid),0.,1.); foam=max(foam,streak*.35*far);
   float fh=(foam*(dense-.45)); vec2 fs=vec2(dFdx(fh),dFdy(fh)); 
   slope*=1.-.35*solid; float sig2=unres; float sig=sqrt(max(sig2*.5,1e-5));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)); float side=dot(N,V); if(side<.02) N=normalize(N+V*(.02-side+.01));
@@ -74,7 +74,7 @@ void main(){
   vec2 suv=gl_FragCoord.xy/uRes; vec2 rfo=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*.03; float zf=1./gl_FragCoord.w; float zs=linD(texture(uDepth,suv+rfo).r); if(zs<zf){ rfo=vec2(0.); zs=linD(texture(uDepth,suv).r); } float th=max(0.,(zs-zf))*dist/zf; vec3 tr3=exp(-th*vec3(.62,.30,.30)); if(th<14.) body=mix(body,texture(uScene,suv+rfo).rgb*.9,tr3*(1.-bub*.8));
   vec3 col=body*(1.-Fm)+refl*Fm*uReflK+spec*(1.-foam*.9);
   // foam
-  vec3 fN=normalize(N+vec3(fs.x,0.,fs.y)*0.+vec3((t2.g-.5)*.5,0.,(t1.g-.5)*.5)*solid); float fl=max(dot(fN,L)*.6+.4*max(L.y,.0)+.06,0.); vec3 fE=shIrr(fN)*(.82+.18*dense)+sunC*fl; vec3 fc=vec3(.80,.835,.84)*fE*.3183*(.62+.5*dense); fc=mix(fc,fc*vec3(.72,.90,.88),(1.-solid)*.45);
+  vec3 fN=normalize(N+vec3(fs.x,0.,fs.y)*0.+vec3((t2.g-.5)*.5,0.,(t1.g-.5)*.5)*solid); float fl=max(dot(fN,L)*.6+.4*max(L.y,.0)+.06,0.); vec3 fE=shIrr(fN)*(.82+.18*dense)+sunC*fl; vec3 fc=vec3(.80,.835,.84)*fE*.3183*(.42+.42*dense+.36*t3.g); fc=mix(fc,fc*vec3(.72,.90,.88),(1.-solid)*.45);
   // edge foam where water meets structure
   float ef=smoothstep(1.6,.1,th)*step(th,1.6)*smoothstep(.25,.7,dense+.2*t1.a)*.55*clamp(uHs*.8,.2,1.); foam=max(foam,ef);
   col=mix(col,fc,foam*.96);

@@ -11,12 +11,13 @@ uniform vec4 uSwell;  // wp, gamma, alpha, smax
 uniform vec4 uDirs;   // wind dir xz, swell dir xz
 uniform float uDepth;
 const float GR=9.81;
+float tailK(float k){ return exp(-k*k*1.6e-4)/(1.+pow(k/1.6,1.1)*.9); } // short waves saturate: keeps the mean square slope at the values measured at sea
 float qnorm(float s){ float s2=s*s; float s3=s2*s; float s4=s3*s; return s<5. ? -0.000564*s4+0.00776*s3-0.044*s2+0.192*s+0.163 : -4.80e-08*s4+1.07e-05*s3-9.53e-04*s2+5.90e-02*s+3.93e-01; }
 float jon(float w, vec4 p){ float sg=w<=p.x?0.07:0.09; float r=exp(-(w-p.x)*(w-p.x)/(2.*sg*sg*p.x*p.x)); float q=p.x/w; return p.z*GR*GR*pow(w,-5.)*exp(-1.25*q*q*q*q)*pow(p.y,r); }
 float spread(float w, vec4 p, vec2 kd, vec2 d){ float s = w<=p.x ? p.w*pow(w/p.x,5.) : p.w*pow(w/p.x,-2.5); s=clamp(s,0.9,60.); float c=dot(kd,d); float c2=max(0.,0.5+0.5*c); return qnorm(s)*pow(c2,s); }
 float S2D(vec2 k){ float kl=length(k); float th=min(1.,tanh(min(kl*uDepth,15.))); float w=sqrt(GR*kl*th); float dw=GR*(th + kl*uDepth*(1.-th*th))/(2.*w); vec2 kd=k/kl;
   float e = jon(w,uSea)*spread(w,uSea,kd,uDirs.xy) + (uSwell.z>0.? jon(w,uSwell)*spread(w,uSwell,kd,uDirs.zw):0.);
-  return e*dw/kl*exp(-kl*kl*1.6e-4); }
+  return e*dw/kl*tailK(kl); }
 `;
 const TILE = `
 uniform int N; uniform vec4 uPatch; uniform vec4 uCutLo; uniform vec4 uCutHi;
@@ -74,7 +75,7 @@ export class OceanSim {
     this.pAsm = gp.program('asm', `uniform sampler2D uA,uB; uniform ivec2 uOff; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
       void main(){ ivec2 p=ivec2(gl_FragCoord.xy)+uOff; vec4 a=texelFetch(uA,p,0), b=texelFetch(uB,p,0); o0=vec4(a.y,a.x,a.z,a.w); o1=b; }`);
     this.key = '';
-    this.chop = 1;
+    this.chop = 1.2;
     this.mss = [0, 0, 0, 0];
     this.readbackInit();
   }
@@ -86,7 +87,7 @@ export class OceanSim {
     this.dirs = [sea.dir[0], sea.dir[1], ...(swell ? swell.dir : sea.dir)]; this.depth = depth; this.hs = Math.hypot(sea.hs, swell ? swell.hs : 0);
     for (let c = 0; c < 4; c++) { // mean square slope of each band drives the unresolved roughness
       let s = 0; const lo = Math.max(CUT[c], 0.003), hi = Math.min(CUT[c + 1], 180), n = 160;
-      for (let i = 0; i < n; i++) { const k = lo * (hi / lo) ** ((i + 0.5) / n), dk = k * Math.log(hi / lo) / n, w = Math.sqrt(G * k), dwdk = G / (2 * w); s += k * k * (jonJS(w, this.pSea) + (this.pSwell[2] ? jonJS(w, this.pSwell) : 0)) * dwdk * dk * Math.exp(-k * k * 1.6e-4); }
+      for (let i = 0; i < n; i++) { const k = lo * (hi / lo) ** ((i + 0.5) / n), dk = k * Math.log(hi / lo) / n, w = Math.sqrt(G * k), dwdk = G / (2 * w); s += k * k * (jonJS(w, this.pSea) + (this.pSwell[2] ? jonJS(w, this.pSwell) : 0)) * dwdk * dk * Math.exp(-k * k * 1.6e-4) / (1 + (k / 1.6) ** 1.1 * 0.9); }
       this.mss[c] = s;
     }
   }

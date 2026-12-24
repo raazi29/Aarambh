@@ -50,7 +50,7 @@ export class WakeSim {
       void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.); float xz=0.; float h=0.;
        for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; }
        float jx=1.+uChop*dv.z, jz=1.+uChop*dv.w, jo=uChop*xz; float tr=.5*(jx+jz); float ev=tr-sqrt(max(0.,.25*(jx-jz)*(jx-jz)+jo*jo));
-       float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float br=smoothstep(uBrk.x+(nz-.5)*.16,uBrk.y+(nz-.5)*.16,ev);
+       float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float off=(nz-.5)*.16+float(uLay)*.045, br=smoothstep(uBrk.x+off,uBrk.y+off,ev);
        vec3 wk=vec3(0.); vec2 wu=(rel-uWc)/uWakeSpan+.5; if(all(greaterThan(wu,vec2(.002)))&&all(lessThan(wu,vec2(.998)))) wk=textureLod(uWake,wu,0.).rgb;
        ivec2 q=w-(uCp-uF/2); bool ok=uClear<.5&&all(greaterThanEqual(q,ivec2(0)))&&all(lessThan(q,ivec2(uF))); vec4 pv=ok?texelFetch(uPrev,ivec3(p,int(uLay)),0):vec4(br,br*.8,0.,0.);
        if(ok){ int L=int(uLay); vec4 av=.25*(texelFetch(uPrev,ivec3((p+ivec2(1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(uF-1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,1))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,uF-1))%uF,L),0)); pv=mix(pv,av,clamp(uDt*.35/uTexel,0.,.3)); }

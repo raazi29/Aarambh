@@ -78,7 +78,7 @@ export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i *
 export function stow(hbf, seed = 11) {
   const r = rng(seed), out = []; const plan = [5, 6, 6, 5, 6, 6, 5, 6, 5, 5, 4, 3], aft = [6, 6, 6, 5];
   BAYS.forEach(b => {
-    const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = nMax - (nMax % 2 ? 0 : 0); const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
+    const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = b.fwd && b.i === 11 ? Math.min(nMax, 10) : nMax; /* the foremost bay leaves the forecastle stairs clear */ const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage
     let k = 0; while (k < b.n) { const w = 3 + Math.floor(r() * 5); const q = r(), v = q < 0.62 ? 0 : q < 0.9 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(base + v); }
     b.x0 = (-(b.n - 1) / 2) * ROW; b.split = Array.from({ length: b.n }, () => r() < 0.2);

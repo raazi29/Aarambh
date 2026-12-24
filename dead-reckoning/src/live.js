@@ -47,6 +47,7 @@ export class LiveGame extends Game {
   }
   environment() { const s = this.state; this.depth = depthAt(s.x, s.z); this.w.shelter = shelterAt(s.x, s.z); if (this.port) this.port.group.visible = this.traffic.group.visible = !this.offshore; }
   // ---- sea on board
+  onGreen(k) { this.shake = Math.max(this.shake, 0.5 * k); if (this.audio) this.audio.splash(1.3); this.green.add(k); this.hits.push([this.time + 205 / Math.max(12, this.w.windMs + this.state.u + 6), clamp(0.6 * k)]); }
   onSlam(k) { const w = this.w, g = this.dyn.rel; this.shake = Math.max(this.shake, k * 0.6); if (this.audio) this.audio.splash(clamp(k, 0.2, 1.3)); const gr = this.dyn.green || Math.max(0, g - 8.2); if (gr > 0.15) this.green.add(clamp(0.25 + gr * 0.24, 0.3, 1.7)); if (w.kts > 24) this.hits.push([this.time + 205 / Math.max(12, w.windMs + this.state.u + 6), clamp(k * (0.25 + w.storm))]); }
   onBump(v) { this.shake = Math.max(this.shake, clamp(v)); this.say(v > 1.2 ? 'Hard contact' : 'Contact'); if (this.audio) this.audio.splash(0.4); }
   makeBolts() {

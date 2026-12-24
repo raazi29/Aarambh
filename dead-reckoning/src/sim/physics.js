@@ -65,17 +65,19 @@ export class ShipDynamics {
   }
   // heave, pitch and roll from the pressure of the same surface the player sees
   seaway(dt, side) {
-    const s = this.s, sim = this.game.sim, w = this.game.w, sn = Math.sin(s.psi), cs = Math.cos(s.psi); let F = 0, Mp = 0, Mr = 0; const smith = 0.82; let bowGap = 0;
+    const s = this.s, sim = this.game.sim, w = this.game.w, sn = Math.sin(s.psi), cs = Math.cos(s.psi); let F = 0, Mp = 0, Mr = 0; const smith = 1.02; let bowGap = 0;
     for (const k of this.stations) { const cx = s.x + sn * k.s, cz = s.z - cs * k.s, o = k.b * 0.62; const a = sim.height(cx + cs * o, cz + sn * o, false), b = sim.height(cx - cs * o, cz - sn * o, false); const e = (a + b) * 0.5 * smith; const dr = e - (s.heave + k.s * s.pitch); F += k.w * dr; Mp += k.w * k.s * dr; Mr += (a - b) * k.w * k.b * 0.31 * smith; if (k.s > 120) bowGap = Math.max(bowGap, a, b) - (s.heave + k.s * s.pitch) * 0 ; }
-    const mh = M * 2.0, kh = RHO * G; this.wh += ((F * kh) / mh - this.wh * 0.62) * dt; const Ip = M * (0.25 * L) ** 2 * 1.95; this.wp += ((Mp * kh) / Ip - this.wp * 0.62) * dt; s.heave += this.wh * dt; s.pitch += this.wp * dt;
+    const mh = M * 2.0, kh = RHO * G; this.wh += ((F * kh) / mh - this.wh * 0.46) * dt; const Ip = M * (0.25 * L) ** 2 * 1.95; this.wp += ((Mp * kh) / Ip - this.wp * 0.42) * dt; s.heave += this.wh * dt; s.pitch += this.wp * dt;
     const GM = 1.35, Ir = M * (0.38 * B) ** 2 * 1.2; const heel = (-side * 9 + M * s.u * s.r * 7) ; this.wr += ((-Mr * RHO * G * 0.55 - M * G * GM * s.roll + heel) / Ir - this.wr * 0.036 - this.wr * Math.abs(this.wr) * 1.1) * dt; s.roll += this.wr * dt; s.roll = clamp(s.roll, -0.5, 0.5); s.pitch = clamp(s.pitch, -0.2, 0.2);
     // peak-hold inclinometer, as on a real conning display
     if (Math.sign(this.wp) !== Math.sign(this._wp || 0)) this.peak.p = s.pitch; if (Math.sign(this.wr) !== Math.sign(this._wr || 0)) this.peak.r = s.roll; this._wp = this.wp; this._wr = this.wr;
     // bow: relative motion at the stem drives bow wave, slamming spray and shipped water
     const bs = 139, bx = s.x + sn * bs, bz = s.z - cs * bs, h = sim.height(bx, bz), y = s.heave + bs * s.pitch, rel = h - y, vel = (rel - (this.relP ?? rel)) / Math.max(dt, 1e-3); this.relP = rel; this.relV = (this.relV || 0) + (vel - (this.relV || 0)) * Math.min(1, dt * 6); this.rel = rel; const Uk = Math.max(0, s.u);
-    const amp = 0.16 * Uk * Math.min(1, Uk / 5) + clamp(rel, 0, 9) * 0.42 * clamp(Uk / 5) + w.hs * 0.1 * clamp(Uk / 5); s.bowAmp += (amp - s.bowAmp) * Math.min(1, dt * 1.6); this.cool = Math.max(0, (this.cool || 0) - dt); const hit = this.relV * clamp(Uk / 6, 0.15, 1.3);
-    if (hit > 1.6 && rel > 0.4 && this.cool <= 0) { const k = clamp((hit - 1.2) / 3.4 + rel * 0.06, 0.25, 1.5); this.slam = k; this.cool = 2.6; if (this.game.spray) this.game.spray.burst(this.game.time, k); if (this.game.onSlam) this.game.onSlam(k); }
-    this.slam *= Math.exp(-dt * 0.9); this.green = Math.max(0, rel - 8.2);
+    const amp = 0.16 * Uk * Math.min(1, Uk / 5) + clamp(rel, 0, 9) * 0.42 * clamp(Uk / 5) + w.hs * 0.1 * clamp(Uk / 5); s.bowAmp += (Math.min(amp, 3.1) - s.bowAmp) * Math.min(1, dt * 1.6); this.cool = Math.max(0, (this.cool || 0) - dt); const hit = this.relV * clamp(0.42 + Uk / 9, 0.42, 1.3); this.gcool = Math.max(0, (this.gcool || 0) - dt);
+    // a sea that will top the bulwark: it comes aboard in one piece, whatever the last slam did
+    { const over = rel + Math.max(0, this.relV) * 0.55 - 7.6; if (over > 0 && rel > 5.4 && this.gcool <= 0) { this.gcool = 7; const k = clamp(0.55 + over * 0.22, 0.6, 1.7); if (this.game.spray) this.game.spray.burst(this.game.time, clamp(0.8 + over * 0.16, 0.8, 1.9), 1); if (this.game.onGreen) this.game.onGreen(k); } }
+    if (hit > 1.6 && rel > 0.4 && this.cool <= 0) { const big = clamp((w.hs - 6) / 7), k = clamp((hit - 1.2) / (3.4 - 0.9 * big) + rel * 0.06, 0.25, 1.5 + 0.7 * big); this.slam = k; this.cool = 2.6; if (this.game.spray) this.game.spray.burst(this.game.time, k, 0.35 + 0.65 * clamp((k - 0.5) / 1.1)); if (this.game.onSlam) this.game.onSlam(k); }
+    this.slam *= Math.exp(-dt * 0.9); this.green = Math.max(0, rel - 7.7);
   }
   // hull outline against quay walls, moles and banks
   ground() {

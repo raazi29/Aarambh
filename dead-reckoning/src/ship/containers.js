@@ -19,7 +19,7 @@ export function logoAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return (atlas = t);
 }
 // weathered liveries: [colour, weight]
-const PAL = [[[0.22, 0.058, 0.034], 24], [[0.27, 0.085, 0.046], 16], [[0.15, 0.042, 0.028], 14], [[0.022, 0.052, 0.115], 12], [[0.045, 0.105, 0.190], 9], [[0.34, 0.34, 0.32], 6], [[0.24, 0.27, 0.285], 10], [[0.36, 0.155, 0.055], 4], [[0.36, 0.25, 0.10], 2], [[0.050, 0.15, 0.155], 4], [[0.12, 0.22, 0.24], 5], [[0.055, 0.110, 0.070], 2], [[0.13, 0.045, 0.030], 4]];
+const PAL = [[[0.22, 0.058, 0.034], 24], [[0.27, 0.085, 0.046], 16], [[0.15, 0.042, 0.028], 14], [[0.022, 0.055, 0.098], 9], [[0.050, 0.120, 0.170], 9], [[0.36, 0.345, 0.30], 10], [[0.22, 0.255, 0.265], 12], [[0.33, 0.150, 0.065], 4], [[0.34, 0.235, 0.11], 1], [[0.050, 0.15, 0.165], 6], [[0.12, 0.22, 0.24], 8], [[0.055, 0.110, 0.070], 2], [[0.13, 0.045, 0.030], 4]];
 const TOT = PAL.reduce((a, p) => a + p[1], 0);
 export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[0]; } return PAL[0][0]; }
 
@@ -35,7 +35,7 @@ export function containerMaterial(o = {}) {
      if(abs(n.x)>.5){ // long side: deep trapezoidal corrugation between rails
        float ez=hs.z-abs(q.z), ey=min(q.y+hs.y,hs.y-q.y); frame=max(step(ez,.13),max(step(hs.y-q.y,.075),step(q.y+hs.y,.17))); float h=trap(q.z+seed,.278,d); float f=1.-smoothstep(.05,.14,px); if(frame<.5){ relief=1.; cBump.z=-d*.62*f; dk=mix(.90,mix(.76,1.04,h),f); } else dk=.93+.1*smoothstep(.0,.03,ey); edge=min(ez,ey);
        float sd=sign(n.x); vec2 p=vec2(-q.z*sd,q.y); 
-       if(vPar.y>=0.&&hs.z>4.){ float id=floor(vPar.y+.5); float w=mix(3.4,6.2,fract(seed*7.3)); vec4 r=vec4(fract(seed*3.1)>.4?-hs.z+.7:-w*.5, .12, w, w*.1875); float m=txt(p,r,vec4(mod(id,2.)*.5,floor(id*.5)*.09375,mod(id,2.)*.5+.5,floor(id*.5)*.09375+.09375)); float lum=dot(col,vec3(.3,.6,.1)); vec3 ink=lum>.14?mix(vec3(.02,.03,.05),vec3(.02,.06,.16),step(.5,fract(seed*9.))):vec3(.55,.55,.52); col=mix(col,ink,m*(.72-.2*(1.-h)*relief)); }
+       if(vPar.y>=0.&&hs.z>4.){ float id=floor(vPar.y+.5); float w=mix(4.6,7.4,fract(seed*7.3)); vec4 r=vec4(fract(seed*3.1)>.4?-hs.z+.7:-w*.5, .12, w, w*.1875); float m=txt(p,r,vec4(mod(id,2.)*.5,floor(id*.5)*.09375,mod(id,2.)*.5+.5,floor(id*.5)*.09375+.09375)); float lum=dot(col,vec3(.3,.6,.1)); vec3 ink=lum>.14?mix(vec3(.02,.03,.05),vec3(.02,.06,.16),step(.5,fract(seed*9.))):vec3(.55,.55,.52); col=mix(col,ink,m*(.86-.2*(1.-h)*relief)); }
        { float id=floor(fract(seed*13.7)*16.); vec4 r=vec4(hs.z-1.95,hs.y-.62,1.55,.36); float m=txt(p,r,vec4(mod(id,4.)*.25,.7578+floor(id*.25)*.0605,mod(id,4.)*.25+.25,.7578+floor(id*.25)*.0605+.0605)); col=mix(col,dot(col,vec3(.3,.6,.1))>.16?vec3(.03):vec3(.55),m*.7); }
      } else if(abs(n.y)>.5){ // roof
        float ez=hs.z-abs(q.z), ex=hs.x-abs(q.x); frame=max(step(ez,.16),step(ex,.07)); float h=trap(q.z+seed,.209,d); float f=1.-smoothstep(.04,.10,px); if(frame<.5){ relief=.6; cBump.z=-d*.30*f; dk=mix(.96,mix(.90,1.02,h),f); } edge=min(ez,ex);
@@ -51,7 +51,7 @@ export function containerMaterial(o = {}) {
      vec3 cc=hs-abs(q); float cast_=step(max(cc.x,.0),.17)*step(cc.y,.125)*step(cc.z,.18); if(cast_>.5){ col*=.55; float hole=step(.05,abs(n.x)>.5?cc.z:cc.x)*step(abs(n.x)>.5?cc.z:cc.x,.12)*step(.03,cc.y)*step(cc.y,.09); col*=1.-hole*.9; }
      // weathering: streaks, grime, chalking, rust from seams and scrapes
      vec4 g1=tri(uGrunge,lp,n,.10), g2=tri(uGrunge,lp,n,.46), g3=tri(uGrunge,lp,n,1.7); vec2 sv=vec2((q.z+q.x)*.33+seed*3.,q.y*.10+seed); float st=texture(uNoise,sv).a; float st2=texture(uNoise,sv*vec2(2.9,1.7)).a; float up=abs(n.y);
-     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.15+.012,.10+.22*g1.b*wr); col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.30*smoothstep(.45,.85,st)*(.4+wr); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
+     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.15+.012,.10+.22*g1.b*wr); col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.20*smoothstep(.45,.85,st)*(.4+wr); dk*=mix(.30,1.,smoothstep(-.01,max(.075,px*1.1),edge)); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
      float ru=smoothstep(.12,.0,edge)*.34+g1.r*.42+g2.r*.44+(1.-up)*(st2-.5)*.22; ru=smoothstep(1.02-wr*.26,1.15-wr*.20,ru+frame*.08+(1.-dk)*.12); vec3 rc=mix(vec3(.21,.082,.034),vec3(.085,.036,.020),g3.b); col=mix(col,rc,ru*.86); float sc=smoothstep(.75,.95,g2.g)*step(.45,g1.g+wr*.3); col=mix(col,mix(rc,vec3(.3),.4),sc*.35);
      // occlusion from neighbouring stacks: iDep = depth below the neighbour's top on +x,-x,+z,-z (0 = open)
      float dep=n.x>.5?vDep.x:n.x<-.5?vDep.y:n.z>.5?vDep.z:n.z<-.5?vDep.w:-1.; float gp=abs(n.x)>.5?.20:2.1; if(dep>=0.){ float dd=max(0.,dep+hs.y-q.y); if(dep>.01) occl=mix(.03,1.,1./(1.+dd/gp*.9)); }

@@ -6,7 +6,7 @@ import { topY } from './hull.js';
 import { BAYS, CL, ROW, BASE } from './containers.js';
 export const LV = k => DECK + k * 3.2857; // deck levels: 0 main deck ... 7 bridge deck (36.0)
 export const BR = LV(7), ROOF = BR + 3.05;
-const RED = 0x7a3227, REDK = 0x5e2a22, WHT = 0xdcdedb, GRY = 0x7d8488, DGRN = 0x34483f, DECKR = 0x74352a, BLK = 0x17191b, NAVY = 0x1a2740;
+const RED = 0x733d36, REDK = 0x59302a, WHT = 0xdcdedb, GRY = 0x7d8488, DGRN = 0x34483f, DECKR = 0x6b3d35, BLK = 0x17191b, NAVY = 0x1c2f3e;
 
 function decks(b) {
   // main deck and forecastle deck plates follow the hull

@@ -56,7 +56,7 @@ export class Game {
     const mesh = (this.dome = new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 1000; this.scene.add(mesh); this.domeR = mesh;
   }
   // ---- simulation -------------------------------------------------------
-  setSea() { this.wake.rough = Math.min(1, Math.max(0, (this.w.hs - 1.6) / 2.6)); const w = this.w, a = 0.42, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
+  setSea() { this.wake.rough = Math.min(1, Math.max(0, (this.w.hs - 1.6) / 2.6)); const w = this.w, a = w.crossA, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
     this.sim.setSea({ hs: w.hs * Math.sqrt(1 - w.cross * w.cross), tp: w.tp * 0.94, gamma: 3.0, smax: w.smax, tail: w.tail, dir: w.windTo }, { hs: w.hs * w.cross * w.young, tp: w.tp * 0.64, gamma: 2.2, smax: 9, tail: w.tail, dir: d }, this.depth || 200); }
   vessels() { const s = this.state; const list = [{ x: s.x, z: s.z, psi: s.psi, u: s.u, L: 300, B: 37, ship: true, bowAmp: s.bowAmp, kappa: 0, wash: Math.abs(s.rpm) / 90, stem: STEMW }]; if (this.traffic) for (const t of this.traffic.wakes()) list.push(t); return list; }
   simulate(dt) {
@@ -89,8 +89,8 @@ export class Game {
   mirror(cam) {
     const c = this.rcam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; const p = cam.position; c.position.set(p.x, -p.y, p.z); const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); f.y *= -1; u.y *= -1; u.negate(); c.up.copy(u); c.lookAt(c.position.clone().add(f)); c.updateMatrixWorld(true); c.updateProjectionMatrix(); this.ocean.u.uReflM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   }
-  oceanUniforms() { { const k = THREE.MathUtils.smoothstep(this.w.hs, 1.8, 4.5); this.ocean.u.uRip.value.set(0.78 + 0.27 * k, 0.55 + 0.6 * k); }
-    const u = this.ocean.u, w = this.w; u.uWind.value.set(w.windTo[0], w.windTo[1], w.windMs, w.streak); u.uBrk.value.set(w.brk[0], w.brk[1]); u.uHs.value = Math.max(0.3, w.hs); u.uFoamAmt.value = w.foamAmt; u.uCrest.value.set(w.hs * 0.12, w.hs * 0.62, 1, 0); u.uReflK.value = w.reflK; u.uCalm.value = clamp(1.15 - w.hs * 0.3, 0.25, 1); { const o = this.origin, k = THREE.MathUtils.smoothstep(Math.hypot(o.x, o.z), 3500, 14000), m = (a, b) => a.map((v, i) => v + (b[i] - v) * k); u.uBody.value.setRGB(...m(w.over.body || [0.0125, 0.039, 0.037], w.body)); u.uSSS.value.setRGB(...m([0.024, 0.105, 0.078], w.sss)); u.uBub.value.setRGB(...m([0.075, 0.17, 0.145], [0.065, 0.225, 0.205])); } 
+  oceanUniforms() { { const k = THREE.MathUtils.smoothstep(this.w.hs, 1.8, 4.5); this.ocean.u.uRip.value.set(1.0, 1.0 + 0.15 * k); }
+    const u = this.ocean.u, w = this.w; u.uWind.value.set(w.windTo[0], w.windTo[1], w.windMs, w.streak); u.uBrk.value.set(w.brk[0], w.brk[1]); u.uHs.value = Math.max(0.3, w.hs); u.uFoamAmt.value = w.foamAmt; u.uCrest.value.set(w.hs * 0.12, w.hs * 0.62, 1, 0); u.uReflK.value = w.reflK; u.uCalm.value = clamp(1.15 - w.hs * 0.3, 0.25, 1); { const o = this.origin, k = THREE.MathUtils.smoothstep(Math.hypot(o.x, o.z), 3500, 14000), m = (a, b) => a.map((v, i) => v + (b[i] - v) * k); u.uBody.value.setRGB(...m(w.over.body || [0.0135, 0.031, 0.0325], w.body)); u.uSSS.value.setRGB(...m([0.020, 0.066, 0.054], w.sss)); u.uBub.value.setRGB(...m([0.075, 0.17, 0.145], [0.065, 0.225, 0.205])); } 
   }
   // ---- cameras ----------------------------------------------------------
   placeCam(c) {

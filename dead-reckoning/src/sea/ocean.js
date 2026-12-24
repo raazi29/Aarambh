@@ -26,7 +26,7 @@ void main(){
 const FRAG = `
 ${COMMON}
 ${SHADOW_GLSL}
-uniform highp sampler2DArray uFoam; uniform float uReflK; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4]; uniform vec4 uBurstS[4];
+uniform highp sampler2DArray uFoam; uniform float uReflK,uShelf; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4]; uniform vec4 uBurstS[4];
 uniform vec3 uBody,uSSS,uBub; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform vec2 uRip; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
 varying vec2 vXZ; varying vec3 vW; varying float vH; varying float vD;
 float linD(float d){ return uNF.z>.5? uNF.x*uNF.y/(d*(uNF.y-uNF.x)+uNF.x) : uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); }
@@ -68,10 +68,10 @@ void main(){
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)); float side=dot(N,V); if(side<.02) N=normalize(N+V*(.02-side+.01));
   vec2 vh=normalize(V.xz+1e-5); float gz=1.-smoothstep(.0,.42,V.y); vec3 Nr=normalize(N+vec3(vh.x,0.,vh.y)*sig*gz*1.05); float nv=clamp(dot(Nr,V),0.,1.);
   float rough=clamp(sqrt(sig2)*1.05+.012,.012,.8);
-  float Fm=.02+.98*pow(1.-nv,5.*exp(-2.69*rough))/(1.+22.7*pow(rough,1.5));
+  float Fm=.02+.98*pow(1.-nv,5.*exp(-2.69*rough))/(1.+22.7*pow(rough,1.5)); /* crests seen edge-on hide behind each other: they never show the full mirror of the horizon */ float nearK=1.-smoothstep(500.,2600.,dist); Fm=Fm/(1.+nearK*uShelf*Fm);
   // ---- lighting
   vec3 sh2=vec3(vW.x,vW.y,vW.z); float cs=texture(uCShadow,(vW.xz-uCam.xz)/uShaftSz+.5).r; float ship=sunShadow(vW,vec3(0.,1.,0.)); vec3 sunC=uSunCol*cs*ship; vec3 L=uSunDir;
-  vec3 R=reflect(-V,Nr); R.y=abs(R.y)+.004; R=normalize(R); float lodR=log2(1.+sig*uPanoLod*22.); vec3 refl=textureLod(uPano,dirToPano(R),clamp(lodR,0.,6.)).rgb;
+  vec3 R=reflect(-V,Nr); R.y=abs(R.y)+.004+.16*nearK*uShelf*.6; R=normalize(R); float lodR=log2(1.+sig*uPanoLod*22.); vec3 refl=textureLod(uPano,dirToPano(R),clamp(lodR,0.,6.)).rgb;
   // planar reflection of ship and port, smeared by the waves
   if(uReflOn>.5){ vec4 rp=uReflM*vec4(vW.x,min(vW.y,0.)*0.,vW.z,1.); vec2 ruv=rp.xy/rp.w*.5+.5; vec2 off=-(N.xz)*vec2(1.); vec3 vr=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; ruv.x+=vr.x*.42*uCalm; ruv.y+=-abs(vr.z)*.25*uCalm+vr.y*.3*uCalm; vec4 acc=vec4(0.); float st=(.012+sig*.16); for(int i=0;i<5;i++){ float k=(float(i)-1.2)*st; acc+=texture(uRefl,clamp(ruv+vec2(sin(float(i)*2.4)*st*.12,k),.001,.999)); } acc*=.2; float in_=smoothstep(0.,.04,ruv.y)*smoothstep(1.,.9,ruv.y); refl=mix(refl,acc.rgb/max(acc.a,.02),acc.a*in_*uReflOn); }
   // sun glitter, energy-conserving over resolved + unresolved slopes
@@ -107,7 +107,7 @@ export class Ocean {
       uWakeR: x(new THREE.Vector4()), uFoamR0: x(new THREE.Vector4()), uFoamR1: x(new THREE.Vector4()), uF0: x(new THREE.Vector2()), uF1: x(new THREE.Vector2()), uFW: x(new THREE.Vector2()), uFmod: x(new THREE.Vector2()),
       uMss: x(new THREE.Vector4()), uScene: x(null), uDepth: x(null), uRefl: x(null), uReflM: x(new THREE.Matrix4()), uReflOn: x(0), uRes: x(new THREE.Vector2()), uNF: x(new THREE.Vector4()),
       uTug: x([0, 1, 2, 3].map(() => new THREE.Vector4())), uTugD: x([0, 1, 2, 3].map(() => new THREE.Vector4())),
-      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uBub: x(new THREE.Color(0.07, 0.2, 0.18)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1), uRip: x(new THREE.Vector2(0.78, 0.55)),
+      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uBub: x(new THREE.Color(0.07, 0.2, 0.18)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1), uShelf: x(1.3), uRip: x(new THREE.Vector2(0.78, 0.55)),
     };
     for (const k of Object.keys(U)) u[k] = U[k];
     const N = sim.N;

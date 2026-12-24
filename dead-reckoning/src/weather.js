@@ -20,13 +20,13 @@ export class Weather {
   compute() {
     const k = this.kts, o = this.over; this.sun();
     this.windMs = k * 0.5144; const to = (this.from + 180) * Math.PI / 180; this.windTo = [Math.sin(to), -Math.cos(to)];
-    this.force = force(k); this.hsOpen = tab(HS, k); this.hs = this.hsOpen * this.shelter; this.tp = Math.max(2.2, 4.25 * Math.sqrt(Math.max(this.hs, 0.12)));
+    this.force = force(k); this.hsOpen = tab(HS, k); this.hs = this.hsOpen * this.shelter; this.young = 1; this.tp = Math.max(2.2, 3.95 * Math.sqrt(Math.max(this.hs, 0.12)));
     const storm = THREE.MathUtils.smoothstep(k, 26, 60); this.storm = storm; const low = 1 - THREE.MathUtils.smoothstep(this.sunEl, 0.05, 0.45);
     this.sunE = 21; this.mie = 4e-6 * (1.3 + low * 2.2 + storm * 1.2);
-    this.cover = tab([[0, 0.36], [12, 0.44], [18, 0.5], [33, 0.66], [45, 0.85], [60, 1.02]], k); this.cdens = tab([[0, 0.55], [18, 0.7], [33, 1.0], [60, 1.5]], k); this.cbase = tab([[0, 1700], [18, 1350], [33, 1000], [60, 520]], k); this.cthick = tab([[0, 800], [18, 1050], [33, 1700], [60, 2600]], k);
+    this.cover = tab([[0, 0.36], [12, 0.44], [18, 0.5], [33, 0.66], [45, 0.85], [60, 1.02]], k); this.cdens = tab([[0, 0.55], [18, 0.75], [33, 1.5], [60, 2.2]], k); this.cbase = tab([[0, 1700], [18, 1350], [33, 1000], [60, 520]], k); this.cthick = tab([[0, 800], [18, 1050], [33, 1700], [60, 2600]], k);
     this.cerode = 0.32; this.cscale = 1; this.roll = tab([[0, 0.4], [33, 1.2], [60, 4]], k); this.ctype = 0.6; this.cirrus = 0.42 * (1 - storm); this.chaze = tab([[0, 1 / 52000], [33, 1 / 42000], [60, 1 / 16000]], k); this.chazeMix = 0.25 + storm * 0.3; this.shaft = tab([[0, 0.7], [18, 1], [33, 1.7], [60, 0.8]], k);
     this.rain = tab([[0, 0], [29, 0], [34, 0.28], [44, 0.55], [60, 0.95], [70, 1]], k); this.hazeD = tab([[0, 3.2e-5], [18, 4e-5], [33, 5.0e-5], [44, 9e-5], [52, 1.7e-4], [66, 5e-4]], k);
-    this.lightning = THREE.MathUtils.smoothstep(k, 40, 58); this.rays = 0.09 * (1 - storm * 0.6); this.expo = 1.55; this.sat = 1.12 - storm * 0.1; this.con = 1.12; this.tintS = [0.97, 1.0, 1.04]; this.tintH = [1.02, 1.0, 0.97];
+    this.lightning = THREE.MathUtils.smoothstep(k, 40, 58); this.rays = 0.09 * (1 - storm * 0.6); this.expo = 2.2; this.sat = 1.14 - storm * 0.12; this.con = 1.24; const cool = THREE.MathUtils.smoothstep(k, 20, 34); this.tintS = [0.97 - cool * 0.05, 1.0, 1.04 + cool * 0.05]; this.tintH = [1.01 - cool * 0.06, 1.0, 0.98 + cool * 0.07]; this.reflK = 1 - 0.42 * THREE.MathUtils.smoothstep(this.hs, 0.8, 4.5); this.body = [0.0085, 0.043 + 0.004 * storm, 0.049]; this.sss = [0.022, 0.21, 0.175];
     this.foamAmt = tab([[0, 0], [12, 0.001], [20, 0.012], [33, 0.05], [45, 0.12], [55, 0.26], [66, 0.45]], k * Math.sqrt(this.shelter)); this.streak = tab([[0, 0], [30, 0], [37, 0.25], [48, 0.7], [60, 1]], k); this.night = 1 - THREE.MathUtils.smoothstep(this.sunEl, -0.12, 0.06);
     // breaking threshold on the smallest eigenvalue of the displacement jacobian
     this.brk = [tab([[0, 0.1], [12, 0.2], [20, 0.30], [33, 0.40], [52, 0.5], [66, 0.58]], k), 0, 1.6, tab([[0, 8], [33, 11], [66, 16]], k)]; this.brk[1] = this.brk[0] - 0.34;

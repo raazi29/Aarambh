@@ -61,7 +61,7 @@ export class Port {
       // small leading light post
       bs.box(-157.5, 7.4, -44, 0.95, 2.0, 0.8, 'galv', 0xaab0b0); bs.cyl(-157.5, 9.6, -44, 0.12, 0.16, 2.6, 8, 'galv', 0x9aa0a0); bs.cyl(-157.5, 10.6, -44, 1.0, 1.0, 0.08, 16, 'galv', 0x6d7374); railRing(-157.5, 44, 0.95, 10.6, 0, 6.283); bs.cyl(-157.5, 12.2, -44, 0.24, 0.24, 0.7, 12, 'lamp', 0xff2a14); }
     // right (green) head and arm
-    mole([[152, 22], [500, 130], [905, 262]], { w: 8, y: 5.2, focus: [150, 20], wall: -1 }); head(150, 20, 12, 6.0, { n: phone ? 50 : 130 }); railRing(150, 20, 11.5, 6.0, -3.0, 2.4); lighthouse(bs, 150, 6.0, -20, 12.5, 2.4, 1.75, [0xb9b2a2, 0x1d7a4c, 0x1d7a4c, 0x1d7a4c], { dome: 0x1b6f45, lamp: 0x4dff9a, rail: 0x1b5a3a });
+    mole([[167, -58], [520, 60], [905, 262]], { w: 8, y: 5.2, focus: [165, -60], wall: -1 }); head(165, -60, 12, 6.0, { n: phone ? 50 : 130 }); railRing(165, -60, 11.5, 6.0, -3.0, 2.4); lighthouse(bs, 165, 6.0, 60, 12.5, 2.4, 1.75, [0xb9b2a2, 0x1d7a4c, 0x1d7a4c, 0x1d7a4c], { dome: 0x1b6f45, lamp: 0x4dff9a, rail: 0x1b5a3a });
     // inner mole with the small white light, enclosing the left terminal
     mole([[-208, 640], [-1500, 1070], [-1640, 1300], [-1560, 2050], [-1000, 2900], [-880, 3490]], { w: 8, y: 5.0 }); head(-208, 640, 9, 5.4, { n: 60 }); lighthouse(bs, -208, 5.4, -640, 9, 1.9, 1.4, [0xe2e2da, 0xe2e2da], { lamp: 0xfff0c8, rail: 0xb8bcbc }); lighthouse(bs, -1500, 5, -1070, 26, 3.6, 2.5, [0xdedcd2, 0xdedcd2, 0xdedcd2], { lamp: 0xfff0c8, rail: 0x9a9d9c });
     // southern approach moles seen astern

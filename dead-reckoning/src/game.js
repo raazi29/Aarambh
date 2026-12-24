@@ -15,6 +15,7 @@ import { Ship } from './ship/ship.js';
 import { SHOTS, CH } from './shots.js';
 import { Port } from './port/port.js';
 import { Traffic } from './port/traffic.js';
+import { Spray } from './sea/spray.js';
 
 const D2R = Math.PI / 180;
 export class Game {
@@ -33,6 +34,7 @@ export class Game {
     this.reset();
     this.ocean = new Ocean(this.sim, this.wake, tex, this.sky, q); this.scene.add(this.ocean.mesh); this.shadows = new SunShadows(q.shadow); this.fs = new FS(); this.post = new Post(r, this.fs, q); this.makeDome();
     await progress(0.4, 'Laying the keel'); this.ship = new Ship(this); this.scene.add(this.ship.group);
+    this.noiseT = U.uNoise.value; this.spray = new Spray(this); this.scene.add(this.spray.group);
     await progress(0.55, 'Building the port'); if (this.opt.port !== '0') { this.port = new Port(this); this.scene.add(this.port.group); this.traffic = new Traffic(this); this.scene.add(this.traffic.group); }
     this.state = { x: 0, z: 0, psi: CH, u: 5, v: 0, r: 0, heave: 0, pitch: 0, roll: 0, rpm: 0, rudder: 0, bow: 0, stern: 0, bowAmp: 0 };
     this.hdr = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.msaa, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }); this.refl = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true }); const px = v => { const t = new THREE.DataTexture(new Float32Array([v, v, v, 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; this.noScene = px(0); this.noDepth = px(this.rev ? 0 : 1); this.rcam = new THREE.PerspectiveCamera(); this.rcam.layers.set(3);
@@ -51,7 +53,8 @@ export class Game {
     const mesh = (this.dome = new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 1000; this.scene.add(mesh); this.domeR = mesh;
   }
   // ---- simulation -------------------------------------------------------
-  setSea() { const w = this.w; this.sim.setSea({ hs: w.hs, tp: w.tp, gamma: 3.3, smax: 11, dir: w.windTo }, { hs: Math.min(0.9, w.hs * 0.22), tp: 9.5, gamma: 5, smax: 30, dir: [Math.sin(1.1 + 2.4), -Math.cos(1.1 + 2.4)] }, this.depth || 200); }
+  setSea() { const w = this.w, a = 0.42, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
+    this.sim.setSea({ hs: w.hs * 0.9, tp: w.tp, gamma: 3.0, smax: 13, dir: w.windTo }, { hs: w.hs * 0.44 * w.young, tp: w.tp * 0.54, gamma: 1.6, smax: 7, dir: d }, this.depth || 200); }
   vessels() { const s = this.state; const list = [{ x: s.x, z: s.z, psi: s.psi, u: s.u, L: 300, B: 37, ship: true, bowAmp: s.bowAmp, kappa: 0, wash: Math.abs(s.rpm) / 90, stem: STEMW }]; if (this.traffic) for (const t of this.traffic.wakes()) list.push(t); return list; }
   simulate(dt) {
     const { gp, w } = this; this.time += dt; w.update(dt); this.setSea(); gp.begin();
@@ -62,7 +65,7 @@ export class Game {
   lighting() {
     const { w, sky } = this; U.uTime.value = this.time; U.uSunDir.value.copy(w.sunDir); const vis = w.over.sunVis ?? clamp(sky.sunVis * 1.15); this.sunVis = this.sunVis === undefined || this.shot ? vis : this.sunVis + (vis - this.sunVis) * 0.05;
     U.uSunCol.value.copy(sky.sunGround); U.uSunK.value = this.sunVis; U.uHazeD.value = w.hazeD; U.uWet.value = clamp(w.rain * 1.6 + (w.wet || 0)); U.uNight.value = w.night; this.dome.material.uniforms.uSunDisc.value.copy(sky.sunGround).multiplyScalar(0.05);
-    const e = (0.2 / Math.max(sky.avg, 0.02)) * w.expo; this.exposure = this.exposure === undefined || this.shot ? e : this.exposure * Math.pow(e / this.exposure, 0.03);
+    w.skyAvg = sky.avg; const e = (0.2 / Math.max(sky.avg, 0.02)) * w.expo; this.exposure = this.exposure === undefined || this.shot ? e : this.exposure * Math.pow(e / this.exposure, 0.03);
   }
   render() {
     const { r, cam, scene, hdr, ocean, w, q } = this; r.info.reset(); cam.updateMatrixWorld(true); U.uCam.value.copy(cam.position); U.uSunView.value.copy(U.uSunDir.value).transformDirection(cam.matrixWorldInverse); scene.updateMatrixWorld(true); scene.matrixWorldAutoUpdate = false;
@@ -77,14 +80,14 @@ export class Game {
     if (on) { this.mirror(cam); clear(this.refl, 0); U.uClip.value = -0.4; const v = U.uCam.value.clone(), sv = U.uSunView.value.clone(); U.uCam.value.copy(this.rcam.position); U.uSunView.value.copy(U.uSunDir.value).transformDirection(this.rcam.matrixWorldInverse); r.render(scene, this.rcam); U.uCam.value.copy(v); U.uSunView.value.copy(sv); U.uClip.value = -1e5; ocean.u.uReflOn.value = 1; ocean.u.uRefl.value = this.refl.texture; }
     clear(hdr); cam.layers.set(0); r.render(scene, cam); this.post.frame(cam, this.rev); this.post.depth.value = hdr.depthTexture; this.post.applyAO(hdr, 1.7);
     // water and other transparents read the finished opaque frame
-    const u = ocean.u; if (q.msaa) { u.uScene.value = hdr.texture; u.uDepth.value = hdr.depthTexture; } else { u.uScene.value = this.noScene; u.uDepth.value = this.noDepth; } u.uNF.value.copy(this.post.nf.value); this.oceanUniforms(); ocean.update(cam, o.x, o.z); cam.layers.set(1); r.setRenderTarget(hdr); r.render(scene, cam); cam.layers.set(0);
+    const u = ocean.u; if (q.msaa) { u.uScene.value = hdr.texture; u.uDepth.value = hdr.depthTexture; } else { u.uScene.value = this.noScene; u.uDepth.value = this.noDepth; } u.uNF.value.copy(this.post.nf.value); this.oceanUniforms(); this.spray.update(this.origin, this.camVel); ocean.update(cam, o.x, o.z); cam.layers.set(1); r.setRenderTarget(hdr); r.render(scene, cam); cam.layers.set(0);
     this.post.render(hdr.texture, hdr.depthTexture, cam, w, this.exposure, null); scene.matrixWorldAutoUpdate = true;
   }
   mirror(cam) {
     const c = this.rcam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; const p = cam.position; c.position.set(p.x, -p.y, p.z); const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); f.y *= -1; u.y *= -1; u.negate(); c.up.copy(u); c.lookAt(c.position.clone().add(f)); c.updateMatrixWorld(true); c.updateProjectionMatrix(); this.ocean.u.uReflM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   }
   oceanUniforms() {
-    const u = this.ocean.u, w = this.w; u.uWind.value.set(w.windTo[0], w.windTo[1], w.windMs, w.streak); u.uBrk.value.set(w.brk[0], w.brk[1]); u.uHs.value = Math.max(0.3, w.hs); u.uFoamAmt.value = w.foamAmt; u.uCrest.value.set(w.hs * 0.12, w.hs * 0.62, 1, 0); u.uCalm.value = clamp(1.15 - w.hs * 0.3, 0.25, 1); if (w.body) u.uBody.value.setRGB(...w.body); if (w.sss) u.uSSS.value.setRGB(...w.sss);
+    const u = this.ocean.u, w = this.w; u.uWind.value.set(w.windTo[0], w.windTo[1], w.windMs, w.streak); u.uBrk.value.set(w.brk[0], w.brk[1]); u.uHs.value = Math.max(0.3, w.hs); u.uFoamAmt.value = w.foamAmt; u.uCrest.value.set(w.hs * 0.12, w.hs * 0.62, 1, 0); u.uReflK.value = w.reflK; u.uCalm.value = clamp(1.15 - w.hs * 0.3, 0.25, 1); if (w.body) u.uBody.value.setRGB(...w.body); if (w.sss) u.uSSS.value.setRGB(...w.sss);
   }
   // ---- cameras ----------------------------------------------------------
   placeCam(c) {
@@ -95,10 +98,11 @@ export class Game {
   }
   async shotMode(n, pre) {
     const S = (this.shot = SHOTS[n]); const w = this.w, s = this.state; w.kts = w.target = S.kts; w.from = S.from; w.hour = S.hour; w.over = { ...S.over }; w.shelter = S.shelter ?? 1; w.compute(); this.depth = S.depth;
-    const T = pre ?? 26, dt = 0.2, U_ = S.sog * 0.5144, h = S.hdg * D2R; this.time = S.t0 - T; Object.assign(s, { psi: h, u: U_, rpm: S.rpm, rudder: S.rudder, bow: S.bow, stern: S.stern, pitch: S.pitch * D2R, roll: S.roll * D2R, heave: 0, bowAmp: S.bowAmp ?? 0.16 * U_ * Math.min(1, U_ / 5) + w.hs * 0.32 });
+    const T = pre ?? 26, dt = 0.2, U_ = S.sog * 0.5144, h = S.hdg * D2R; this.time = S.t0 - T; Object.assign(s, { psi: h, u: U_, rpm: S.rpm, rudder: S.rudder, bow: S.bow, stern: S.stern, pitch: S.pitch * D2R, roll: S.roll * D2R, heave: S.heave || 0, bowAmp: S.bowAmp ?? 0.16 * U_ * Math.min(1, U_ / 5) + w.hs * 0.32 });
     if (this.traffic) this.traffic.shot(n, S);
     const n_ = Math.round(T / dt); this.wake.force = true;
     for (let i = 1; i <= n_; i++) { const k = T - i * dt; s.x = S.pos.x - Math.sin(h) * U_ * k; s.z = S.pos.z + Math.cos(h) * U_ * k; if (this.traffic) this.traffic.back(k); this.simulate(dt); if (i % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
+    (S.burst || []).forEach((b, i) => this.spray.bursts.value[i].set((this.time % 3600) - b[0], b[1], 3 + i * 7.3, 0));
     this.r.getContext().finish(); window.__t.push(['preroll', Math.round(performance.now())]); this.syncOrigin(); if (this.port) this.port.group.visible = n > 2; this.placeCam(S.cam); if (this.traffic) this.traffic.pose(this.origin, 0, true); this.gp.begin(); const wc = { x: this.cam.position.x + this.origin.x, z: this.cam.position.z + this.origin.z }, np = +(this.opt.sky || 8), off = this.sky.off.clone(); const key = JSON.stringify([this.sky.hash(), this.q.panoW, this.q.cloudSteps, np, n, wc.x | 0, wc.z | 0, w.sunDir.toArray(), ['mie', 'cover', 'cdens', 'cbase', 'cthick', 'cerode', 'cscale', 'roll', 'ctype', 'chaze', 'chazeMix', 'cirrus', 'shaft', 'sunE'].map(k => +w[k].toFixed(8)), off.toArray().map(Math.round)]);
     window.__t.push([await this.sky.cached(key, skip => this.sky.update(w, wc, 0, np, skip)), 0]); this.reset(); this.lighting(); window.__t.push(['sky', Math.round(performance.now())]);
   }

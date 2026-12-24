@@ -20,13 +20,13 @@ void main(){
   for(int k=0;k<3;k++){ float r=s*${GRID}.*uK; float m=clamp((d0/r-.62)/.33,0.,1.); if(m<=0.) break; vec2 idx=(w+uMorphO)/s; vec2 od=fract(idx*.5+.0005)*2.; w-=floor(od+.5)*s*m*step(.4,od); s*=2.; if(m<1.) break; }
   float dist=length(vec3(w,uCam.y)); vD=dist; float sp=max(${(LEAF / GRID).toFixed(4)},dist/(${GRID}.*uK*.8));
   vec3 D=vec3(0.); for(int i=0;i<4;i++){ float ld=log2(sp*${'${N}'}/uPatch[i]); if(ld<5.5) D+=textureLod(uDisp,vec3(w.x/uPatch[i]+uMx[i],w.y/uPatch[i]+uMz[i],float(i)),max(ld,0.)).xyz; }
-  vXZ=w; vec2 wu=(w-uWakeR.xy)/uWakeR.z+.5; float wh=0.; if(all(greaterThan(wu,vec2(0.)))&&all(lessThan(wu,vec2(1.)))) wh=textureLod(uWake,wu,max(0.,log2(sp/uWakeR.w))).r;
+  vXZ=w; vec2 wu=(w-uWakeR.xy)/uWakeR.z+.5; float wh=0.; if(all(greaterThan(wu,vec2(0.)))&&all(lessThan(wu,vec2(1.)))) { vec2 we=smoothstep(vec2(.5),vec2(.44),abs(wu-.5)); wh=textureLod(uWake,wu,max(0.,log2(sp/uWakeR.w))).r*we.x*we.y; }
   vec3 P=vec3(w.x+D.x*uChop,D.y+wh,w.y+D.z*uChop); vH=P.y; P.y-=dot(P.xz,P.xz)/(2.*6371000.); P.xz+=uCam.xz; vW=P; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
 const FRAG = `
 ${COMMON}
 ${SHADOW_GLSL}
-uniform highp sampler2DArray uFoam; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4];
+uniform highp sampler2DArray uFoam; uniform float uReflK; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4];
 uniform vec3 uBody,uSSS; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
 varying vec2 vXZ; varying vec3 vW; varying float vH; varying float vD;
 float linD(float d){ return uNF.z>.5? uNF.x*uNF.y/(d*(uNF.y-uNF.x)+uNF.x) : uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); }
@@ -41,10 +41,10 @@ void main(){
     float kn=3.14159/max(fpp,1e-4); float lost=clamp(log2(kh/kn)/log2(kh/kl),0.,1.); unres+=uMss[i]*lost; if(lost<1.){ vec4 a=textureGrad(uDeriv,vec3(uv,float(i)),gx,gy); dv+=a; if(i<3) xz+=textureGrad(uDisp,vec3(uv,float(i)),gx,gy).a; } }
   float jx=1.+uChop*dv.z, jz=1.+uChop*dv.w; float tr=.5*(jx+jz); float ev=tr-sqrt(max(0.,.25*(jx-jz)*(jx-jz)+uChop*uChop*xz*xz));
   vec2 slope=vec2(dv.x/max(jx,.35),dv.y/max(jz,.35));
-  vec4 wk=vec4(0.); vec2 wu=(vXZ-uWakeR.xy)/uWakeR.z+.5; if(all(greaterThan(wu,vec2(0.)))&&all(lessThan(wu,vec2(1.)))){ wk=texture(uWake,wu); slope+=wk.yz; }
+  vec4 wk=vec4(0.); vec2 wu=(vXZ-uWakeR.xy)/uWakeR.z+.5; if(all(greaterThan(wu,vec2(0.)))&&all(lessThan(wu,vec2(1.)))){ vec2 we=smoothstep(vec2(.5),vec2(.44),abs(wu-.5)); wk=texture(uWake,wu)*(we.x*we.y); slope+=wk.yz; }
   // ---- foam fields: near simulation, wide simulation, statistical whitecaps beyond
   vec2 f0=(vXZ-uFoamR0.xy), f1=(vXZ-uFoamR1.xy); float e0=max(abs(f0.x),abs(f0.y))/uFoamR0.z, e1=max(abs(f1.x),abs(f1.y))/uFoamR1.z;
-  float br=smoothstep(uBrk.x,uBrk.y,ev); vec3 fF=vec3(br,br*.85,br*.4)*smoothstep(1.4,.2,mj/9.); float spread_=clamp(mj/14.,0.,1.); fF+=vec3(uFoamAmt*spread_*(.6+.8*smoothstep(0.,uHs*.45,vH)))*vec3(1.,1.,.3);
+  float br=smoothstep(uBrk.x,uBrk.y,ev); vec3 fF=vec3(br,br*.85,br*.4)*smoothstep(1.4,.2,mj/9.); float spread_=clamp(mj/14.,0.,1.); fF+=vec3(uFoamAmt*spread_*spread_*(.15+2.6*smoothstep(uHs*.12,uHs*.42,vH)))*vec3(1.,1.,.3);
   if(e1<.49){ vec3 a=texture(uFoam,vec3((vXZ+uFoamR1.w*0.+vec2(0.))/ (uFoamR1.z)+uFmod.y*0.+vec2(uF1.x,uF1.y),1.)).rgb; fF=mix(a,fF,smoothstep(.42,.49,e1)); }
   if(e0<.49){ vec3 a=texture(uFoam,vec3(vXZ/uFoamR0.z+vec2(uF0.x,uF0.y),0.)).rgb; fF=mix(a,fF,smoothstep(.42,.49,e0)); }
   vec2 fw=vXZ+uFW; vec2 wdir=uWind.xy; vec2 wuv=vec2(dot(fw,vec2(-wdir.y,wdir.x)),dot(fw,wdir));
@@ -72,7 +72,7 @@ void main(){
   float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); body=mix(body,vec3(.050,.225,.205)*Es*.3183*1.45,bub*.72);
   // see the hull through the thin skin of water
   vec2 suv=gl_FragCoord.xy/uRes; vec2 rfo=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*.03; float zf=1./gl_FragCoord.w; float zs=linD(texture(uDepth,suv+rfo).r); if(zs<zf){ rfo=vec2(0.); zs=linD(texture(uDepth,suv).r); } float th=max(0.,(zs-zf))*dist/zf; vec3 tr3=exp(-th*vec3(.62,.30,.30)); if(th<14.) body=mix(body,texture(uScene,suv+rfo).rgb*.9,tr3*(1.-bub*.8));
-  vec3 col=body*(1.-Fm)+refl*Fm+spec*(1.-foam*.9);
+  vec3 col=body*(1.-Fm)+refl*Fm*uReflK+spec*(1.-foam*.9);
   // foam
   vec3 fN=normalize(N+vec3(fs.x,0.,fs.y)*0.+vec3((t2.g-.5)*.5,0.,(t1.g-.5)*.5)*solid); float fl=max(dot(fN,L)*.6+.4*max(L.y,.0)+.06,0.); vec3 fE=shIrr(fN)*(.82+.18*dense)+sunC*fl; vec3 fc=vec3(.80,.835,.84)*fE*.3183*(.62+.5*dense); fc=mix(fc,fc*vec3(.72,.90,.88),(1.-solid)*.45);
   // edge foam where water meets structure
@@ -96,7 +96,7 @@ export class Ocean {
       uWakeR: x(new THREE.Vector4()), uFoamR0: x(new THREE.Vector4()), uFoamR1: x(new THREE.Vector4()), uF0: x(new THREE.Vector2()), uF1: x(new THREE.Vector2()), uFW: x(new THREE.Vector2()), uFmod: x(new THREE.Vector2()),
       uMss: x(new THREE.Vector4()), uScene: x(null), uDepth: x(null), uRefl: x(null), uReflM: x(new THREE.Matrix4()), uReflOn: x(0), uRes: x(new THREE.Vector2()), uNF: x(new THREE.Vector4()),
       uTug: x([0, 1, 2, 3].map(() => new THREE.Vector4())), uTugD: x([0, 1, 2, 3].map(() => new THREE.Vector4())),
-      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1),
+      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1),
     };
     for (const k of Object.keys(U)) u[k] = U[k];
     const N = sim.N;

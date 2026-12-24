@@ -42,7 +42,7 @@ export class WakeSim {
         // turbulent boundary layer along the sides
         float e2=an-hb; if(abs(s)<a.x&&e2>-1.){ float wl=mix(1.6,4.5,smoothstep(a.x,-a.x,s))*mix(.45,1.,big); float ts=smoothstep(wl,wl*.2,e2+ (n1-.5)*wl*1.6); E=max(E,ts*(.25+.95*smoothstep(.45,.8,n2*.7+n3*.45))*k*.85); B=max(B,ts*.35*k); }
         // propeller race and transom wake
-        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float wa=a.y*mix(.85,.62,big)+max(xa,0.)*mix(.13,.10,big)+(n1-.5)*5.*big; float q=an/max(wa,.1); float core=smoothstep(1.15,.35,q)*exp(-max(xa,0.)/(a.x*1.1)); float w=max(b.w,k*.55); E=max(E,core*w*mix(1.9,1.35,big)*(.35+1.3*smoothstep(.35,.8,n2*.6+n3*.6))); B=max(B,smoothstep(1.3,.2,q)*w*1.5*exp(-max(xa,0.)/(a.x*2.2)));
+        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float wa=a.y*mix(.85,.62,big)+max(xa,0.)*mix(.13,.10,big)+(n1-.5)*5.*big; float q=an/max(wa,.1); float core=smoothstep(1.15,.35,q)*exp(-max(xa,0.)/(a.x*1.1)); float w=max(b.w,k*.55); float bl=texture(uNoise,vec2((s+uT*1.2)/34.,n/21.+.3)).g; float bo=smoothstep(.36,.66,n2*.34+n3*.24+bl*.42); E=max(E,core*w*mix(1.9,1.5,big)*mix(.35+1.3*smoothstep(.35,.8,n2*.6+n3*.6),.06+.94*bo*bo*(1.-.45*exp(-max(xa,0.)/9.)*0.),big)); B=max(B,smoothstep(1.3,.2,q)*w*1.5*exp(-max(xa,0.)/(a.x*2.2)));
           Lc=max(Lc,smoothstep(1.5,.5,q)*exp(-max(xa,0.)/(a.x*3.))*clamp(w*1.7,0.,1.)); float edge=exp(-pow((q-1.05)*3.2,2.))*exp(-max(xa,0.)/(a.x*1.6)); E=max(E,edge*k*mix(1.7,1.2,big)*(.3+.9*n2)); H+=core*w*(n3-.5)*1.1*mix(.5,1.,big)+core*w*(n2-.5)*1.3*mix(.4,1.,big); }
        }
        vec2 ed=abs(vUv-.5)*2.; float f=1.-smoothstep(.86,.99,max(ed.x,ed.y)); o=vec4(H*f,E,B,Lc*f); }`);

@@ -1,0 +1,38 @@
+// Weather model: one wind slider drives sea, cloud, rain, haze and light. Clock drives the sun.
+import * as THREE from 'three';
+const tab = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) { const a = T[i - 1], b = T[i], t = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return T[T.length - 1][1]; };
+export const HS = [[0, 0.05], [3, 0.12], [7, 0.3], [11, 0.7], [16.5, 1.3], [21.5, 2.2], [27.5, 3.7], [32, 4.8], [34, 5.2], [37, 5.5], [44, 7], [52, 9], [60, 11.5], [66, 14], [80, 15.5]];
+const FORCE = [1, 3.5, 6.5, 10.5, 16.5, 21.5, 27.5, 33.5, 40.5, 47.5, 55.5, 63.5];
+export const force = k => { let f = 0; while (f < 12 && k >= FORCE[f]) f++; return f; };
+export const FORCE_KTS = [0, 2, 5, 9, 13.5, 19, 24.5, 30.5, 37, 44, 52, 60, 68];
+export const SEA_NAME = hs => hs < 0.15 ? 'CALM' : hs < 0.6 ? 'SMOOTH' : hs < 1.3 ? 'SLIGHT' : hs < 2.6 ? 'MODERATE' : hs < 6 ? 'ROUGH' : hs < 9 ? 'HIGH' : hs < 14 ? 'VERY HIGH' : 'PHENOMENAL';
+const NAMES = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+export const compass = d => NAMES[Math.round((((d % 360) + 360) % 360) / 22.5) % 16];
+
+export class Weather {
+  constructor() { this.kts = 18; this.target = 18; this.from = 45; this.hour = 6.2; this.shelter = 1; this.sunDir = new THREE.Vector3(); this.over = {}; this.flash = 0; this.flashAz = 0; this.gust = 0; this.compute(); }
+  sun() {
+    const o = this.over, lat = 51.95 * Math.PI / 180, dec = 18 * Math.PI / 180, H = (this.hour - 0.95 - 12) * 15 * Math.PI / 180;
+    let el = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H)); let az = Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(H));
+    if (o.sunAz !== undefined) az = o.sunAz * Math.PI / 180; if (o.sunEl !== undefined) el = o.sunEl * Math.PI / 180;
+    this.sunEl = el; this.sunAz = az; this.sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  }
+  compute() {
+    const k = this.kts, o = this.over; this.sun();
+    this.windMs = k * 0.5144; const to = (this.from + 180) * Math.PI / 180; this.windTo = [Math.sin(to), -Math.cos(to)];
+    this.force = force(k); this.hsOpen = tab(HS, k); this.hs = this.hsOpen * this.shelter; this.tp = Math.max(2.2, 4.25 * Math.sqrt(Math.max(this.hs, 0.12)));
+    const storm = THREE.MathUtils.smoothstep(k, 26, 60); this.storm = storm; const low = 1 - THREE.MathUtils.smoothstep(this.sunEl, 0.05, 0.45);
+    this.sunE = 21; this.mie = 4e-6 * (1.3 + low * 2.2 + storm * 1.2);
+    this.cover = tab([[0, 0.36], [12, 0.44], [18, 0.5], [33, 0.66], [45, 0.85], [60, 1.02]], k); this.cdens = tab([[0, 0.55], [18, 0.7], [33, 1.0], [60, 1.5]], k); this.cbase = tab([[0, 1700], [18, 1350], [33, 1000], [60, 520]], k); this.cthick = tab([[0, 800], [18, 1050], [33, 1700], [60, 2600]], k);
+    this.cerode = 0.32; this.cscale = 1; this.roll = tab([[0, 0.4], [33, 1.2], [60, 4]], k); this.ctype = 0.6; this.cirrus = 0.42 * (1 - storm); this.chaze = tab([[0, 1 / 52000], [33, 1 / 42000], [60, 1 / 16000]], k); this.chazeMix = 0.25 + storm * 0.3; this.shaft = tab([[0, 0.7], [18, 1], [33, 1.7], [60, 0.8]], k);
+    this.rain = tab([[0, 0], [29, 0], [34, 0.28], [44, 0.55], [60, 0.95], [70, 1]], k); this.hazeD = tab([[0, 3.2e-5], [18, 4e-5], [33, 5.0e-5], [44, 9e-5], [52, 1.7e-4], [66, 5e-4]], k);
+    this.lightning = THREE.MathUtils.smoothstep(k, 40, 58); this.rays = 0.5 * (1 - storm * 0.6); this.expo = 1; this.sat = 1.12 - storm * 0.1; this.con = 1.12; this.tintS = [0.97, 1.0, 1.04]; this.tintH = [1.02, 1.0, 0.97];
+    this.foamAmt = tab([[0, 0], [12, 0.001], [20, 0.012], [33, 0.05], [45, 0.12], [55, 0.26], [66, 0.45]], k * Math.sqrt(this.shelter)); this.streak = tab([[0, 0], [30, 0], [37, 0.25], [48, 0.7], [60, 1]], k); this.night = 1 - THREE.MathUtils.smoothstep(this.sunEl, -0.12, 0.06);
+    // breaking threshold on the smallest eigenvalue of the displacement jacobian
+    this.brk = [tab([[0, 0.1], [12, 0.2], [20, 0.30], [33, 0.40], [52, 0.5], [66, 0.58]], k), 0, 1.6, tab([[0, 8], [33, 11], [66, 16]], k)]; this.brk[1] = this.brk[0] - 0.34;
+    for (const n in o) if (n in this && !['sunAz', 'sunEl'].includes(n)) this[n] = o[n];
+  }
+  update(dt) {
+    const d = this.target - this.kts; if (Math.abs(d) > 0.01) this.kts += Math.sign(d) * Math.min(Math.abs(d), dt * (1.2 + Math.abs(d) * 0.12)); this.compute();
+  }
+}

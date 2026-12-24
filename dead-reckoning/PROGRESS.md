@@ -28,6 +28,23 @@ the two apart. Scores are never raised without a new screenshot.
 | 7 | 5 | 5 | 4 | 5.5 | 5.5 | 4.5 | 5 | 6 | 8 |
 | 8 | 4 | 4.5 | 3.5 | 5.5 | 4.5 | 4.5 | 5 | 6 | 6.5 |
 
+### Round 2 (last full set, average 5.8; 5.5 without the interface)
+
+| Shot | Wave shape | Water colour | Foam, spray | Sky, light | Ship detail | Materials | Port | Scale | Interface |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5.5 | 5.5 | 5.5 | 6 | 6 | 5.5 | n/a | 6.5 | 8.5 |
+| 2 | 5.5 | 6 | 4 | 5 | 6 | 5.5 | n/a | 7 | 8.5 |
+| 3 | 5 | 5 | 5 | 6 | 6 | 5 | 5.5 | 6.5 | 8.5 |
+| 4 | 4.5 | 4 | 3.5 | 5 | 5 | 5.5 | 4.5 | 5.5 | 8.5 |
+| 5 | 5.5 | 5.5 | 4.5 | 5 | 6.5 | 5.5 | 5 | 6.5 | 8.5 |
+| 6 | 5.5 | 5.5 | 5 | 6 | 6 | 5.5 | 6 | 6 | 8 |
+| 7 | 5.5 | 5.5 | 5 | 6 | 6.5 | 5.5 | 5 | 7 | 8 |
+| 8 | 5 | 5 | 4.5 | 6 | 5.5 | 5 | 5.5 | 6 | 7.5 |
+
+The target of 9 is not met in any category. An earlier set in the same round scored 5.7. Shots 1, 2 and 8 were
+taken again after this scoring, for the window seals and the floating anchor, and have not been rescored.
+The side-by-side pictures are in `shots/`.
+
 <!-- SCORES -->
 
 ## Where the game differs from the images on purpose
@@ -47,6 +64,13 @@ the two apart. Scores are never raised without a new screenshot.
 - `node tools/check.mjs`: walks every deck with the real collision code, then drives all cameras, commands, storm
   levels and hand controls.
 - `node tools/touch.mjs OUTDIR`: phone layout and touch controls.
+- `node tools/motion.mjs OUTDIR`: records waves, bow spray, wake, walking and storm frame by frame.
+- `?bench`: frame rate on the machine it is opened on.
+
+Results on 24 December: 38 of 38 pass in `check.mjs` (25 for walking and hand controls), with no console errors. After the
+last visual fixes only its camera and command part was run again, and it passed. Phone layout: no small,
+overlapping or off-screen buttons. Motion: sea, bow, wake and walk were recorded; the storm clip was not reached
+before the time limit, and the jump figures were not saved, so those clips were judged by eye only.
 
 ## Blockers
 
@@ -76,6 +100,12 @@ the two apart. Scores are never raised without a new screenshot.
   scene); a dense spray volume low on the hull (reads as a grey veil, now thinned below 17 m).
 - Found by the checks and fixed: phone buttons overlapped and some were under 30 px; the walking test had old deck
   heights typed in and now reads them from the ship model; spray had a straight seam on the centre line.
+- Also fixed at the end: cable reels hanging in mid-air, foam smeared round the bulb, an anchor that seemed to float
+  in the spray, and pale one-pixel lines in the live sky where strip widths were rounded.
+- Known and not fixed: sun patch in shot 6 ends in a straight edge; faint vertical streaks in shot 2's dark cloud;
+  dither pattern on some cloud edges.
+- Next, worst first: wake foam in shot 4 (blotches, no clear V), bow spray that joins a breaking crest, water reflections
+  that break into stripes, flat materials and light, repeated cranes.
 - Next: lighthouse and breakwater shapes, sharper hull and container textures, wider white water either side in shot 1,
   fewer identical cranes, softer horizon in shot 5.
 

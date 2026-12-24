@@ -109,7 +109,7 @@ export class Sky {
     for (let i = 0; i < passes; i++) {
       const uu = { ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uGlow: w.glow, uMood: w.mood, uCon: [Math.max(this.ref, 1e-3), w.scon], uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps };
       const gl = gp.gl; const sw = this.W / nStrip;
-      if (nStrip > 1) { gl.enable(gl.SCISSOR_TEST); gl.scissor(this.strip * sw, 0, sw, this.H); }
+      if (nStrip > 1) { gl.enable(gl.SCISSOR_TEST); const x0 = Math.round(this.strip * sw), x1 = Math.round((this.strip + 1) * sw); gl.scissor(x0, 0, x1 - x0, this.H); } // whole pixels: no column may be skipped
       gp.run(this.pPano, [this.pano], [0, 0, this.W, this.H], uu, this.fresh ? 0 : full ? 1 / (i + 1) : 0.35);
       gl.disable(gl.SCISSOR_TEST);
       if (full) { this.seed++; this.fresh = false; }

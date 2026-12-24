@@ -76,11 +76,11 @@ export function shadowProxy(list) { const M = new THREE.InstancedMesh(new THREE.
 // ship stowage plan. Returns visible boxes plus the bay table used for collision and lashing bridges.
 export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i * 14.6, fwd: true, i }); for (let i = 0; i < 4; i++) BAYS.push({ s0: -90.6 - CL - i * 14.6, fwd: false, i });
 export function stow(hbf, seed = 11) {
-  const r = rng(seed), out = []; const plan = [4, 4, 5, 5, 6, 6, 6, 6, 5, 5, 4, 3], aft = [6, 6, 6, 6];
+  const r = rng(seed), out = []; const plan = [4, 4, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3], aft = [6, 6, 6, 6];
   BAYS.forEach(b => {
     const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = b.fwd && b.i === 11 ? Math.min(nMax, 10) : nMax; /* the foremost bay leaves the forecastle stairs clear */ const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage
-    let k = 0; while (k < b.n) { const w = 3 + Math.floor(r() * 5); const q = r(), v = q < 0.66 ? 0 : q < 0.95 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
+    let k = 0; while (k < b.n) { const w = 1 + Math.floor(r() * 5); const q = r(), v = q < 0.66 ? 0 : q < 0.95 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
     b.x0 = (-(b.n - 1) / 2) * ROW; b.split = Array.from({ length: b.n }, () => r() < 0.2);
   });
   const sorted = BAYS.slice().sort((a, b) => a.s0 - b.s0); const topAt = (b, x) => { if (!b) return 0; const k = Math.round((x - b.x0) / ROW); return k < 0 || k >= b.n ? 0 : b.t[k]; };

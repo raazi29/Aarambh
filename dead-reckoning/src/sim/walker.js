@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/gp.js';
 import { hb, DECK, FCS } from '../ship/hullform.js';
-import { BR, ROOF, WH, LV } from '../ship/outfit.js';
+import { BR, ROOF, WH, LV, WX } from '../ship/outfit.js';
 import { BASE, TIER, ROW, CL, BAYS } from '../ship/containers.js';
 export const SPOTS = [
-  { n: 'Bridge', p: [0.2, BR, 65.2], yaw: 0 }, { n: 'Starboard wing', p: [16.9, BR, 64.4], yaw: 0.25 }, { n: 'Port wing', p: [-16.9, BR, 64.4], yaw: -0.25 }, { n: 'Monkey island', p: [2.4, ROOF + 0.23, 64.6], yaw: 0 }, { n: 'Main deck', p: [16.9, DECK, 40], yaw: 0 }, { n: 'Container tops', p: [1.26, 40, -8], yaw: 0, top: true }, { n: 'Bow', p: [0.6, FCS, -141.5], yaw: 0 }, { n: 'Stern', p: [0, DECK, 148.2], yaw: Math.PI }, { n: 'Engine room', p: [8.45, 6.5, 68.2], yaw: Math.PI, er: true },
+  { n: 'Bridge', p: [0.2, BR, 65.2], yaw: 0 }, { n: 'Starboard wing', p: [16.9 + WX, BR, 64.4], yaw: 0.25 }, { n: 'Port wing', p: [-16.9 - WX, BR, 64.4], yaw: -0.25 }, { n: 'Monkey island', p: [2.4, ROOF + 0.23, 64.6], yaw: 0 }, { n: 'Main deck', p: [16.9, DECK, 40], yaw: 0 }, { n: 'Container tops', p: [1.26, 40, -8], yaw: 0, top: true }, { n: 'Bow', p: [0.6, FCS, -141.5], yaw: 0 }, { n: 'Stern', p: [0, DECK, 148.2], yaw: Math.PI }, { n: 'Engine room', p: [8.45, 6.5, 68.2], yaw: Math.PI, er: true },
 ];
 const RAD = 0.29, H = 1.78, STEP = 0.46;
 const cut = (b, c) => { // axis-aligned box minus door opening

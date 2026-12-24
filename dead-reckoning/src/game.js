@@ -55,7 +55,7 @@ export class Game {
     const mesh = (this.dome = new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 1000; this.scene.add(mesh); this.domeR = mesh;
   }
   // ---- simulation -------------------------------------------------------
-  setSea() { const w = this.w, a = 0.42, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
+  setSea() { this.wake.rough = Math.min(1, Math.max(0, (this.w.hs - 1.6) / 2.6)); const w = this.w, a = 0.42, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
     this.sim.setSea({ hs: w.hs * 0.85, tp: w.tp * 0.94, gamma: 3.0, smax: 12, dir: w.windTo }, { hs: w.hs * 0.53 * w.young, tp: w.tp * 0.64, gamma: 2.2, smax: 9, dir: d }, this.depth || 200); }
   vessels() { const s = this.state; const list = [{ x: s.x, z: s.z, psi: s.psi, u: s.u, L: 300, B: 37, ship: true, bowAmp: s.bowAmp, kappa: 0, wash: Math.abs(s.rpm) / 90, stem: STEMW }]; if (this.traffic) for (const t of this.traffic.wakes()) list.push(t); return list; }
   simulate(dt) {
@@ -106,7 +106,7 @@ export class Game {
     // lay the old wake quickly (no wave breaking), then run the last seconds in full detail
     this.setSea(); this.gp.begin(); this.sim.update(this.time); this.sim.readback(true); for (let k = T + long; k > T; k -= 2) { s.x = S.pos.x - Math.sin(h) * U_ * k; s.z = S.pos.z + Math.cos(h) * U_ * k; if (this.traffic) this.traffic.back(k); this.gp.begin(); const f = this.focus || s; this.wake.update(this.sim, this.vessels(), { x: f.x, z: f.z }, 2, S.t0 - k, [-9, -9, w.brk[2], w.brk[3]]); }
     for (let i = 1; i <= n_; i++) { const k = T - i * dt; s.x = S.pos.x - Math.sin(h) * U_ * k; s.z = S.pos.z + Math.cos(h) * U_ * k; if (this.traffic) this.traffic.back(k); this.simulate(dt); if (i % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
-    (S.burst || []).forEach((b, i) => this.spray.bursts.value[i].set((this.time % 3600) - b[0], b[1], 3 + i * 7.3, 0));
+    (S.burst || []).forEach((b, i) => this.spray.bursts.value[i].set((this.time % 3600) - b[0], b[1], 3 + i * 7.3, b[2] || 0));
     this.r.getContext().finish(); window.__t.push(['preroll', Math.round(performance.now())]); this.syncOrigin(); if (this.port) this.port.group.visible = n > 2; this.placeCam(S.cam); if (this.traffic) this.traffic.pose(this.origin, 0, true); this.bridge.update(s, w, 0); this.gp.begin(); this.bridge.screens.upload(true); const wc = { x: this.cam.position.x + this.origin.x, z: this.cam.position.z + this.origin.z }, np = +(this.opt.sky || 8), off = this.sky.off.clone(); const key = JSON.stringify([this.sky.hash(), this.q.panoW, this.q.cloudSteps, np, n, wc.x | 0, wc.z | 0, w.sunDir.toArray(), ['mie', 'cover', 'cdens', 'cbase', 'cthick', 'cerode', 'cscale', 'roll', 'ctype', 'chaze', 'chazeMix', 'cirrus', 'shaft', 'sunE'].map(k => +w[k].toFixed(8)), off.toArray().map(Math.round)]);
     window.__t.push([await this.sky.cached(key, skip => this.sky.update(w, wc, 0, np, skip)), 0]); this.reset(); this.lighting(); window.__t.push(['sky', Math.round(performance.now())]);
   }

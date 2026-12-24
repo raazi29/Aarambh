@@ -37,7 +37,7 @@ export function makeHull(q) {
      float dec(vec2 p, vec4 r, vec4 uv, float flip){ vec2 q=(p-r.xy)/r.zw; vec2 fw=fwidth(p)/r.zw; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 0.; if(flip<0.) q.x=1.-q.x; return texture(uDecal,vec2(mix(uv.x,uv.z,q.x),1.-mix(uv.w,uv.y,q.y))).r; }`,
     color: `
     vec3 q=vLP; float s=-q.z; float sd=sign(q.x); vec3 an=normalize(vLN); bool inner=!gl_FrontFacing; 
-    vec3 navy=vec3(.0115,.0195,.037), red=vec3(.235,.050,.034); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
+    vec3 navy=vec3(.030,.043,.062), red=vec3(.235,.050,.034); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
     float st=texture(uNoise,vec2(u*.045,q.y*.012)).a, st2=texture(uNoise,vec2(u*.21+.3,q.y*.03)).a, st3=texture(uNoise,vec2(u*.9+.3,q.y*.06)).a, bl=texture(uNoise,vec2(u*.011,q.y*.02+.4)).r;
     float wl=3.1+(g2.b-.5)*.05; float isRed=smoothstep(wl+.04,wl-.04,q.y);
     // plating: seams every 2.9 m high, 11.6 m long, staggered

@@ -23,7 +23,7 @@ export class WakeSim {
     this.speeds.forEach((U, i) => { const k = kelvinWake({ U, hb: hbShip, w: W, h: H, dx: 2.4, shift: 0.17, smooth: 1.7 }); all.set(k.data, W * H * i); this.kinfo = [W * 2.4, H * 2.4, k.s0]; });
     const tug = kelvinWake({ U: 5.6, hb: s => (Math.abs(s) < 16 ? 5.6 * Math.sqrt(1 - (Math.abs(s) / 16) ** (s > 0 ? 2.4 : 5)) : 0), w: W, h: H, dx: 0.5, shift: 0.12, smooth: 0.6 }); all.set(tug.data, W * H * 4); this.tinfo = [W * 0.5, H * 0.5, tug.s0];
     this.kel = gp.texArray(W, H, 5, 'r32f', { data: all });
-    this.pRaw = gp.program('wake', `${VESSEL} uniform float uSpan,uT; uniform vec2 uCenM; uniform vec4 uKelT; layout(location=0) out vec4 o;
+    this.pRaw = gp.program('wake', `${VESSEL} uniform float uSpan,uT,uSeaR; uniform vec2 uCenM; uniform vec4 uKelT; layout(location=0) out vec4 o;
       float kel(float lay, vec2 sn, vec4 inf, float sc){ vec2 uv=vec2((sn.x/sc+inf.z)/inf.x, sn.y/sc/inf.y+.5); if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return 0.; float a=floor(lay); float f=lay-a; float h=texture(uKel,vec3(uv,a)).r; if(f>.001) h=mix(h,texture(uKel,vec3(uv,a+1.)).r,f); return h; }
       void main(){ vec2 p=(vUv-.5)*uSpan; float H=0.,E=0.,B=0.,Lc=0.; float n1=texture(uNoise,(p+uCenM)/47.).r, n2=texture(uNoise,(p+uCenM)/19.+vec2(0.,uT*.05)).g, n3=texture(uNoise,(p+uCenM)/7.3-vec2(uT*.07,0.)).b;
        for(int i=0;i<uVN;i++){ vec2 d=p-uV0[i].xy; vec2 sc=uV0[i].zw; float s=d.x*sc.x-d.y*sc.y; float n=d.x*sc.y+d.y*sc.x; vec4 a=uV1[i], b=uV2[i], c=uV3[i]; float U=a.z; float back=max(0.,-s); n+=b.z*back*back*.5; 
@@ -36,7 +36,9 @@ export class WakeSim {
           // splash collar on the bulb
           vec2 bb=vec2((s-c.z-3.*big)/(8.*wd),n/(6.5*wd)); float rb=length(bb); E=max(E,smoothstep(1.25,.6,rb)*smoothstep(.2,1.2,sz/wd)*(.45+n2)); H+=sz*.35*exp(-rb*rb*1.6); }
         if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)); float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3); float o2=(2.5+xs*mix(.16,.088,big)+(n1-.5)*(4.+xs*.03))*wd, w2=(2.2+xs*.034)*wd; float e3=an-hs-o2; float fr2=e3>0.?exp(-e3*e3/(w2*w2*.22)):exp(-e3*e3/(w2*w2*2.6)); float al=smoothstep(4.,22.,xs)*exp(-max(xs-60.,0.)/170.); Lc=max(Lc,fr2*al*sp*(.25+1.0*smoothstep(.34,.62,n4*.6+n1*.4))); 
-          float e4=an-hs; if(s>-a.x-4.) Lc=max(Lc,smoothstep(9.*wd,.5,e4+(n1-.5)*7.*wd)*step(-1.,e4)*sp*(.2+.8*smoothstep(.4,.7,n4*.5+n2*.5))*smoothstep(0.,14.,xs)); }
+          float e4=an-hs; if(s>-a.x-4.) Lc=max(Lc,smoothstep(9.*wd,.5,e4+(n1-.5)*7.*wd)*step(-1.,e4)*sp*(.2+.8*smoothstep(.4,.7,n4*.5+n2*.5))*smoothstep(0.,14.,xs));
+          // in a seaway the hull slams a wide apron of broken water out along both sides
+          if(uSeaR>0.&&s>-a.x-10.){ float ap=(4.+min(xs,70.)*.22)*wd*(.55+.9*n4); float pat=smoothstep(.40,.66,n4*.35+n1*.35+n2*.30); float pu=.45+.75*smoothstep(.35,.65,texture(uNoise,vec2((s+uT*U*0.)/140.+c.y*.1,sign(n)*.3)).r); float q=smoothstep(ap,ap*.25,e4)*step(-1.,e4)*smoothstep(2.,16.,xs)*uSeaR*pu; E=max(E,q*(.25+1.0*pat)*exp(-max(xs-70.,0.)/110.)); Lc=max(Lc,q*(.5+.7*pat)); B=max(B,q*.7); } }
         // turbulent boundary layer along the sides
         float e2=an-hb; if(abs(s)<a.x&&e2>-1.){ float wl=mix(1.6,4.5,smoothstep(a.x,-a.x,s))*mix(.45,1.,big); float ts=smoothstep(wl,wl*.2,e2+ (n1-.5)*wl*1.6); E=max(E,ts*(.25+.95*smoothstep(.45,.8,n2*.7+n3*.45))*k*.85); B=max(B,ts*.35*k); }
         // propeller race and transom wake
@@ -70,7 +72,7 @@ export class WakeSim {
       v1.set([v.L / 2, v.B / 2, U, lay], i * 4); v2.set([amp, v.bowAmp, v.kappa || 0, v.wash || 0], i * 4); v3.set([sc, i * 3.7, v.stem, 0], i * 4);
     });
     const M = 4096; const mod = (a, b) => ((a % b) + b) % b;
-    gp.run(this.pRaw, [this.raw], [0, 0, S, S], { uV0: v0, uV1: v1, uV2: v2, uV3: v3, uVN: Math.min(MAXV, vessels.length), uHullTex: this.hullTex, uNoise: this.tex.noise, uKel: this.kel, uKelInfo: [...this.kinfo, 0], uKelT: [...this.tinfo, 0], uSpan: this.span, uT: t, uCenM: [mod(cx, 47 * 19 * 7.3), mod(cz, 47 * 19 * 7.3)] });
+    gp.run(this.pRaw, [this.raw], [0, 0, S, S], { uSeaR: this.rough || 0, uV0: v0, uV1: v1, uV2: v2, uV3: v3, uVN: Math.min(MAXV, vessels.length), uHullTex: this.hullTex, uNoise: this.tex.noise, uKel: this.kel, uKelInfo: [...this.kinfo, 0], uKelT: [...this.tinfo, 0], uSpan: this.span, uT: t, uCenM: [mod(cx, 47 * 19 * 7.3), mod(cz, 47 * 19 * 7.3)] });
     void M;
     gp.run(this.pSlope, [this.out], [0, 0, S, S], { uRaw: this.raw, uTx: tx }); gp.mips(this.out);
     for (let l = 0; l < 2; l++) {

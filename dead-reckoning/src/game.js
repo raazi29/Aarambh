@@ -89,7 +89,7 @@ export class Game {
   mirror(cam) {
     const c = this.rcam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; const p = cam.position; c.position.set(p.x, -p.y, p.z); const f = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); f.y *= -1; u.y *= -1; u.negate(); c.up.copy(u); c.lookAt(c.position.clone().add(f)); c.updateMatrixWorld(true); c.updateProjectionMatrix(); this.ocean.u.uReflM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   }
-  oceanUniforms() {
+  oceanUniforms() { { const k = THREE.MathUtils.smoothstep(this.w.hs, 1.8, 4.5); this.ocean.u.uRip.value.set(0.78 + 0.27 * k, 0.55 + 0.6 * k); }
     const u = this.ocean.u, w = this.w; u.uWind.value.set(w.windTo[0], w.windTo[1], w.windMs, w.streak); u.uBrk.value.set(w.brk[0], w.brk[1]); u.uHs.value = Math.max(0.3, w.hs); u.uFoamAmt.value = w.foamAmt; u.uCrest.value.set(w.hs * 0.12, w.hs * 0.62, 1, 0); u.uReflK.value = w.reflK; u.uCalm.value = clamp(1.15 - w.hs * 0.3, 0.25, 1); { const o = this.origin, k = THREE.MathUtils.smoothstep(Math.hypot(o.x, o.z), 3500, 14000), m = (a, b) => a.map((v, i) => v + (b[i] - v) * k); u.uBody.value.setRGB(...m(w.over.body || [0.0125, 0.039, 0.037], w.body)); u.uSSS.value.setRGB(...m([0.024, 0.105, 0.078], w.sss)); u.uBub.value.setRGB(...m([0.075, 0.17, 0.145], [0.065, 0.225, 0.205])); } 
   }
   // ---- cameras ----------------------------------------------------------

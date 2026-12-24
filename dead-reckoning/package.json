@@ -11,6 +11,11 @@
     "shots": "node tools/shoot.mjs",
     "compare": "python3 tools/compare.py"
   },
-  "dependencies": { "three": "^0.188.0" },
-  "devDependencies": { "vite": "^8.4.6" }
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/roboto-condensed": "^5.3.1",
+    "vite": "^8.4.6"
+  }
 }

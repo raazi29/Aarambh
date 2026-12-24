@@ -1,0 +1,23 @@
+// Keyboard, mouse and touch, reduced to one small state object that the game reads every frame.
+export class Input {
+  constructor(game, el) {
+    this.game = game; this.k = new Set(); this.dx = 0; this.dy = 0; this.zoom = 0; this.joy = [0, 0]; this.useQ = false; this.jumpQ = false; this.tx = 0; const F = { F1: 'bridge', F2: 'chase', F3: 'wing', F4: 'bow', F5: 'flyby', F6: 'aerial', F7: 'walk' };
+    addEventListener('keydown', e => {
+      if (F[e.code]) { e.preventDefault(); if (!e.repeat) game.command('cam', F[e.code]); return; } const tag = document.activeElement && document.activeElement.tagName; if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT') return; const menu = game.menuOn; if (e.code === 'Escape') { game.command(menu ? 'resume' : document.getElementById('set').classList.contains('on') ? 'settings' : 'menu'); return; } if (menu) return; if (tag === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && e.code !== 'Tab') e.preventDefault(); const first = !this.k.has(e.code); this.k.add(e.code); if (!first) return; this.press(e.code, e.key);
+    });
+    addEventListener('keyup', e => { this.k.delete(e.code); if (e.code === 'KeyH') game.command('horn', 'up'); }); addEventListener('blur', () => { this.k.clear(); game.command('horn', 'up'); });
+    const P = new Map(); let pd = 0; el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (game.camMode === 'walk' && e.pointerType === 'mouse' && !game.menuOn && el.requestPointerLock) { const r = el.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } });
+    el.addEventListener('pointermove', e => { if (document.pointerLockElement === el) { this.dx += e.movementX; this.dy += e.movementY; return; } const p = P.get(e.pointerId); if (!p) return; const x = e.clientX, y = e.clientY; if (P.size === 2) { const o = [...P.entries()].find(q => q[0] !== e.pointerId)[1]; const d = Math.hypot(x - o[0], y - o[1]); if (pd) this.zoom += (pd - d) * 0.006; pd = d; } else { const s = e.pointerType === 'touch' ? 1.6 : 1; this.dx += (x - p[0]) * s; this.dy += (y - p[1]) * s; } P.set(e.pointerId, [x, y]); });
+    const up = e => { P.delete(e.pointerId); pd = 0; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', e => { e.preventDefault(); this.zoom += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 90) * 0.12; }, { passive: false });
+  }
+  press(c, key) {
+    const g = this.game, walk = g.camMode === 'walk'; if (walk) { if (c === 'KeyE') this.useQ = true; if (c === 'Space') this.jumpQ = true; if (c === 'KeyX') this.tx = 1; if (/^Digit[1-9]$/.test(c)) g.command('spot', +c[5] - 1); } else { if (c === 'KeyW' || c === 'ArrowUp') g.command('ahead'); if (c === 'KeyS' || c === 'ArrowDown') g.command('astern'); if (c === 'KeyX') g.command('midships'); }
+    const m = { KeyH: ['horn', 'down'], KeyP: ['auto'], KeyN: ['anchor'], KeyM: ['mooring'], KeyO: ['settings'], KeyV: ['wiper'], BracketLeft: ['wind', -1], BracketRight: ['wind', 1], KeyT: ['clock', key === 'T' ? -0.5 : 0.5] }[c]; if (m) g.command(...m);
+  }
+  held(...c) { return c.some(x => this.k.has(x)); }
+  // continuous ship controls while not walking
+  helm(dt) { if (this.game.camMode === 'walk') return; const d = this.game.dyn, k = (a, b) => (this.held(...b) ? 1 : 0) - (this.held(...a) ? 1 : 0); const r = k(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']); if (r) { d.auto = false; d.helm = Math.max(-35, Math.min(35, d.helm + r * 12 * dt)); } const th = (n, v) => { if (v) d[n] = Math.max(-100, Math.min(100, d[n] + v * 45 * dt)); else if (Math.abs(d[n]) > 0.1 && !this.game.hud.touch) d[n] -= Math.sign(d[n]) * Math.min(Math.abs(d[n]), 60 * dt); }; th('bowT', k(['KeyQ'], ['KeyE'])); th('sternT', k(['KeyZ'], ['KeyC'])); }
+  walk(sens) { const k = (a, b) => (this.held(...b) ? 1 : 0) - (this.held(...a) ? 1 : 0); const o = { mx: k(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) + this.joy[0], mz: k(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) + this.joy[1], run: this.held('ShiftLeft', 'ShiftRight') || Math.hypot(...this.joy) > 0.95, jump: this.jumpQ, use: this.useQ, x: this.tx, lookX: this.dx * sens, lookY: this.dy * sens }; this.useQ = this.jumpQ = false; this.tx = 0; return o; }
+  flush() { this.dx = this.dy = this.zoom = 0; }
+}

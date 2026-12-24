@@ -109,6 +109,11 @@ export class Bridge {
         float a=clamp(dust,0.,.6); vec3 col=fc*a; float ma=m*.80; col=mix(col,dc,ma); a=mix(a,1.,ma); gl_FragColor=vec4(min(col,vec3(200.)),a); }` })));
     m.layers.set(1); m.renderOrder = 19; g.add(m);
   }
+  // wheelhouse side doors swing open when somebody walks up to them
+  doors(p, dt) {
+    if (!this.dr) { this.dr = [-1, 1].map(sd => { const b = new Builder(1024); b.box(0, 1.03, 0.45, 0.055, 2.05, 0.9, 'white', 0xd4d7d5, { bev: 0.015 }); b.box(0, 1.5, 0.45, 0.07, 0.5, 0.42, 'black', 0x1c2226, { bev: 0.02 }); b.box(0, 1.02, 0.8, 0.13, 0.035, 0.16, 'steel', 0x9ea5a9, { bev: 0.01 }); const m = meshOf(b, this.game.ship.uber, { reflect: false }); m.position.set(sd * 9.36, BR + 0.02, 69.2); m.userData.sd = sd; this.group.add(m); return m; }); this.da = [0, 0]; }
+    this.dr.forEach((m, i) => { const sd = m.userData.sd; const near = p && Math.hypot(p.x - sd * 9.36, p.z - 69.65) < 1.5 && Math.abs(p.y - BR) < 1; this.da[i] += ((near ? 1 : 0) - this.da[i]) * Math.min(1, dt * 5); m.rotation.y = sd * this.da[i] * 1.75; });
+  }
   // s: ship state, dt: frame time. wiper(angle) is a function of time so test shots can freeze it
   update(s, w, dt) {
     const g = this.game, ip = s.interp || {}; void ip; this.lever.rotation.x = -(s.order ?? s.rpm / 90) * 0.85; this.wheel.rotation.z = -((s.helm ?? s.rudder) * Math.PI) / 180 * 5.2; const st = (m, v) => { m.rotation.z = -v * 0.42; }; st(this.sBow, s.bow / 100); st(this.sStern, s.stern / 100); st(this.sTrim, (s.helm ?? s.rudder) / 35); this.card.rotation.y = s.psi;

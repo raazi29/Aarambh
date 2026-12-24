@@ -49,9 +49,9 @@ export class Game {
   }
   makeDome() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    const u = { uInv: { value: new THREE.Matrix4() }, uFar: { value: this.rev ? 0 : 1 }, uSunVis: { value: 1 }, uSunDisc: { value: new THREE.Color() } }; for (const k in U) u[k] = U[k];
+    const u = { uInv: { value: new THREE.Matrix4() }, uFar: { value: this.rev ? 0 : 1 }, uSunVis: { value: 1 }, uSunDisc: { value: new THREE.Color() }, uBolt: { value: new THREE.Vector3(0, 0.2, -1) } }; for (const k in U) u[k] = U[k];
     const m = new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: true, vertexShader: `uniform mat4 uInv; uniform float uFar; varying vec3 vD; void main(){ gl_Position=vec4(position.xy,uFar,1.); vec4 p=uInv*vec4(position.xy,.5,1.); vD=p.xyz/p.w-cameraPosition; }`,
-      fragmentShader: `varying vec3 vD; ${ENV_GLSL} uniform vec3 uSunDisc; void main(){ vec3 d=normalize(vD); vec4 p=textureLod(uPano,dirToPano(vec3(d.x,abs(d.y),d.z)),0.); vec3 c=p.rgb; float a=acos(clamp(dot(d,uSunDir),-1.,1.)); c+=uSunDisc*(smoothstep(.0052,.0044,a)*260.+exp(-a*70.)*2.2+exp(-a*16.)*.22)*p.a*p.a; c+=uFlash.rgb*uFlash.a*(.25+.75*exp(-3.*length(d-normalize(vec3(sin(uFlash.a*7.),.25,cos(uFlash.a*7.))))))*.6; if(d.y<0.) c*=mix(1.,.5,smoothstep(0.,-.1,d.y)); gl_FragColor=vec4(c,1.); }` });
+      fragmentShader: `varying vec3 vD; ${ENV_GLSL} uniform vec3 uSunDisc,uBolt; void main(){ vec3 d=normalize(vD); vec4 p=textureLod(uPano,dirToPano(vec3(d.x,abs(d.y),d.z)),0.); vec3 c=p.rgb; float a=acos(clamp(dot(d,uSunDir),-1.,1.)); c+=uSunDisc*(smoothstep(.0052,.0044,a)*260.+exp(-a*70.)*2.2+exp(-a*16.)*.22)*p.a*p.a; c+=uFlash.rgb*uFlash.a*(.10+1.5*exp(-3.2*length(d-normalize(uBolt))))*(.35+min(dot(p.rgb,vec3(.3,.6,.1))*3.,1.2)); if(d.y<0.) c*=mix(1.,.5,smoothstep(0.,-.1,d.y)); gl_FragColor=vec4(c,1.); }` });
     const mesh = (this.dome = new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 1000; this.scene.add(mesh); this.domeR = mesh;
   }
   // ---- simulation -------------------------------------------------------

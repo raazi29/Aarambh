@@ -14,7 +14,7 @@ function decks(b) {
   strip(-149.9, 116, 60, DECK, 0.03, 'deck', DECKR); strip(112.5, 148.6, 30, FCS, 0.05, 'deck', DECKR);
   b.collide(0, DECK - 0.25, 17, 37, 0.5, 266); b.collide(0, FCS - 0.25, -130.5, 37, 0.5, 36);
   // step between the decks
-  b.quad([-hb(112.5, FCS), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3);
+  b.quad([-hb(112.5, FCS), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3); for (const sd of [-1, 1]) { const x = sd * (hb(112, DECK) - 0.95); b.stair(x, DECK, -106.4, x, FCS, -112.75, 0.9, { scolor: 0x8a4336, color: 0x6b352b }); }
 }
 function sideRails(b) {
   for (const sd of [-1, 1]) {
@@ -26,6 +26,7 @@ function sideRails(b) {
   }
   b.rail([[-hb(-149.8, DECK) + 0.1, DECK, 149.75], [hb(-149.8, DECK) - 0.1, DECK, 149.75]], { h: 1.1, sp: 2, color: 0x7a3a2e, mat: 'paint' });
 }
+const stackTop = (bay, k) => (bay.t ? bay.t[k] : 5);
 function hatches(b) {
   BAYS.forEach(y => {
     const z0 = -y.s0, z1 = -(y.s0 + CL), zc = (z0 + z1) / 2, hw = Math.min(14.9, ((y.n - 2) * ROW) / 2 - 0.05);
@@ -36,11 +37,13 @@ function hatches(b) {
       b.box(xo, 15.72, zc, 0.34, 0.34, CL, 'paint', RED); b.box(xo - sd * 1.9, 15.72, zc, 0.3, 0.3, CL, 'paint', RED); }
   });
   // lashing bridges between the bays
+  b.ladders = [];
   BAYS.forEach(y => {
     const s = y.s0 + CL + 1.2; if ((y.fwd && y.i === 11) || (!y.fwd && y.i === 0)) return; const z = -s, w = ((y.n - 1) * ROW) / 2 + 1.05, H = [18.5, 21.1]; if (hb(s, 13) < w - 0.5) return;
     for (const dz of [-0.55, 0.55]) for (let k = 0; k <= y.n; k++) { const x = -w + (k * 2 * w) / y.n; b.box(x, 17.1, z + dz, 0.2, 8.2, 0.2, 'paint', RED); }
     for (const h of [BASE - 0.1, ...H]) { b.box(0, h, z, 2 * w, 0.09, 1.25, 'paint', 0x6b352b, { solid: true }); for (const dz of [-0.6, 0.6]) { b.box(0, h - 0.12, z + dz, 2 * w, 0.24, 0.08, 'paint', RED); b.bar(-w, h + 1.05, z + dz, w, h + 1.05, z + dz, 0.025, 'paint', 0x8a4336, 4); b.bar(-w, h + 0.55, z + dz, w, h + 0.55, z + dz, 0.018, 'paint', 0x8a4336, 4); } }
     for (const sd of [-1, 1]) { for (const dz of [-0.55, 0.55]) { b.bar(sd * w, 13, z + dz, sd * w, 15.8, z - dz, 0.05, 'paint', RED, 4); b.bar(sd * w, 15.9, z + dz, sd * w, 18.4, z - dz, 0.05, 'paint', RED, 4); b.bar(sd * w, 18.5, z - dz, sd * w, 21, z + dz, 0.05, 'paint', RED, 4); } for (let i = 0; i < 24; i++) b.box(sd * (w - 0.35), 13.4 + i * 0.32, z, 0.4, 0.03, 0.05, 'paint', 0xa34f3e, { solid: false }); }
+    for (const sd of [-1, 1]) b.ladders.push({ x: sd * (w - 0.35), z: z + 0.1, y0: 13, y1: 21.15, nx: 0, nz: -1 }); { const k = Math.max(1, Math.floor(y.n * 0.3)); for (const kk of [k, y.n - 1 - k]) { const x = -((y.n - 1) / 2) * ROW + kk * ROW, zt = z + 0.78, yt = BASE + stackTop(y, kk) * 2.605; b.ladders.push({ x, z: zt, y0: 21.15, y1: yt, nx: 0, nz: 1 }); for (const e of [-0.2, 0.2]) b.bar(x + e, 21.1, zt - 0.05, x + e, yt + 0.9, zt - 0.05, 0.022, 'galv', 0xb9bdbd, 6); for (let r = 0; r < (yt - 21.1) / 0.3; r++) b.bar(x - 0.2, 21.4 + r * 0.3, zt - 0.05, x + 0.2, 21.4 + r * 0.3, zt - 0.05, 0.014, 'galv', 0xb9bdbd, 5); } }
     for (let k = 0; k < y.n; k += 2) { const x = -w + ((k + 0.5) * 2 * w) / y.n; b.bar(x - 1.1, 15.9, z - 0.58, x + 1.1, 18.4, z - 0.58, 0.035, 'galv', 0x7e6a62, 4); b.bar(x + 1.1, 15.9, z + 0.58, x - 1.1, 18.4, z + 0.58, 0.035, 'galv', 0x7e6a62, 4); }
   });
   // stern frame that carries the last bay over the mooring deck
@@ -88,7 +91,7 @@ function louver(b, x, y, z, w, h, ry, c = 0xb9a67e) { b.push(x, y, z, ry); b.box
 
 function superstructure(b) {
   // main block with a recessed base
-  b.bb(-HX, DECK, Zf, HX, BR - 0.35, Za, 'white', WHT, { solid: false }); // walls are re-registered for collision with the stairwell left open
+  b.bb(-HX, DECK + 2.1, Zf, HX, BR - 0.35, Za, 'white', WHT, { solid: false }); b.bb(-HX, DECK, Zf, 7.98, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(8.92, DECK, Zf, HX, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(7.98, DECK, Zf, 8.92, DECK + 2.1, 74, 'white', WHT, { solid: false }); b.quad([7.98, DECK + 2.1, 74], [8.92, DECK + 2.1, 74], [8.92, DECK + 2.1, Za], [7.98, DECK + 2.1, Za], 'white', WHT); b.bb(7.98, DECK, 74, 8.92, DECK + 0.03, Za, 'deck', DGRN); // walls are re-registered for collision with the stairwell left open
   for (const y of [1, 2, 3, 4, 5, 6]) { b.box(0, LV(y), Zf - 0.03, 2 * HX + 0.05, 0.05, 0.05, 'white', 0xc4c7c4); for (const sd of [-1, 1]) b.box(sd * (HX + 0.03), LV(y), (Zf + Za) / 2, 0.05, 0.05, Za - Zf, 'white', 0xc4c7c4); }
   for (let k = 1; k < 7; k++) { windowRow(b, -HX + 1, HX - 1, LV(k) + 1.75, Zf, k === 6 ? 8 : 6, -1); for (const sd of [-1, 1]) sideWindows(b, Zf + 1.2, Za - 1.2, LV(k) + 1.75, sd * HX, 3, sd); }
   // bridge deck slab, wings with triangular brackets
@@ -112,7 +115,7 @@ function balconies(b) {
   for (const sd of [-1, 1]) {
     b.push(0, 0, 0, 0, 0, 0, new THREE.Vector3(sd, 1, 1)); const x0 = 6.6, x1 = HX, z0 = Za, zi = Za + 1.55, zo = Za + 2.75;
     for (let k = 1; k <= 7; k++) { const y = LV(k); const s = k < 7 ? WHT : WHT; b.bb(x0, y - 0.14, z0, x1, y, zi, 'white', s, { solid: true }); b.bb(x1 - 1.3, y - 0.14, zi, x1, y, zo, 'white', s, { solid: true }); b.bb(x0, y - 0.14, zi, x0 + 0.35, y, zo, 'white', s, { solid: true }); b.bb(x0, y, z0, x1, y + 0.015, zi, 'deck', DGRN); b.rail([[x0 + 0.05, y, zi], [x1 - 1.3, y, zi]], { h: 1.08, sp: 1.3 }); if (k > 0) b.rail([[x0 + 0.05, y, zo], [x1 - 0.05, y, zo], [x1 - 0.05, y, z0 + 0.1]], { h: 1.08, sp: 1.3 }); door(b, 8.4, y, z0 - 0.02, 0); b.box(10.6, y + 1.75, z0 + 0.02, 0.7, 0.75, 0.06, 'white', 0xc9ccca); b.box(10.6, y + 1.75, z0 + 0.06, 0.55, 0.6, 0.03, 'glass', 0x0d1418); bulkhead(b, 9.4, y + 2.45, z0 + 0.12); bulkhead(b, 12.6, y + 2.45, z0 + 0.12); }
-    door(b, 8.4, DECK, z0 - 0.02, 0); b.box(11.6, DECK + 1.5, z0 + 0.1, 0.6, 0.8, 0.22, 'paint', 0xb02418); bulkhead(b, 9.6, DECK + 2.4, z0 + 0.12);
+    if (sd < 0) door(b, 8.4, DECK, z0 - 0.02, 0); else { b.bb(7.9, DECK, z0 - 0.02, 7.98, DECK + 2.18, z0 + 0.06, 'white', 0xc6c9c6); b.bb(8.92, DECK, z0 - 0.02, 9.0, DECK + 2.18, z0 + 0.06, 'white', 0xc6c9c6); b.bb(7.9, DECK + 2.1, z0 - 0.02, 9.0, DECK + 2.18, z0 + 0.06, 'white', 0xc6c9c6); } b.box(11.6, DECK + 1.5, z0 + 0.1, 0.6, 0.8, 0.22, 'paint', 0xb02418); bulkhead(b, 9.6, DECK + 2.4, z0 + 0.12);
     for (let k = 0; k < 7; k++) b.stair(x0 + 0.45, LV(k), (zi + zo) / 2, x1 - 1.32, LV(k + 1), (zi + zo) / 2, 1.0);
     for (const x of [x0 + 0.1, x1 - 0.1]) b.box(x, (DECK + BR) / 2, zo - 0.05, 0.16, BR - DECK, 0.16, 'white', WHT);
     b.pop();
@@ -148,9 +151,9 @@ export const WH = { zf: Zf - 2.15, x1: 5.5, x2: 9.4, zs: 65.05, za: 73.4, sill: 
 export function wheelhouseOutline() { const { zf, x1, x2, zs, za } = WH; return [[-x2, za], [-x2, zs], [-x1, zf], [x1, zf], [x2, zs], [x2, za]]; }
 function wheelhouse(b, bi) {
   const o = wheelhouseOutline(), S0 = WH.sill, H0 = WH.head, top = ROOF; const t = 0.16; const W2 = 0xd9dbd8;
-  const wall = (p, q, wins) => { // segment p->q (port to starboard order seen from above), wins: [[t0,t1]...] glazed spans in metres
+  const wall = (p, q, wins, door) => { // segment p->q (port to starboard order seen from above), wins: [[t0,t1]...] glazed spans in metres
     const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx); b.push(p[0], 0, p[1], ry); bi.push(p[0], 0, p[1], ry); const put = (x0, x1, y0, y1, solid = true) => { if (x1 - x0 < 0.01) return; b.bb(x0, y0, 0, x1, y1, t * 0.5, 'white', W2, { solid }); bi.bb(x0, y0, t * 0.5, x1, y1, t, 'clean', 0xb4b2a6, { solid: false }); };
-    if (!wins.length) put(-0.02, l + 0.02, BR, top); else { put(-0.02, l + 0.02, BR, S0); put(-0.02, l + 0.02, H0, top); let x = -0.02; for (const w of wins) { put(x, w[0], S0, H0); x = w[1]; } put(x, l + 0.02, S0, H0); b.collide(l / 2, (S0 + H0) / 2, t / 2, l, H0 - S0, t); }
+    if (!wins.length) put(-0.02, l + 0.02, BR, top); else { if (door) { put(-0.02, door[0], BR, S0); put(door[1], l + 0.02, BR, S0); } else put(-0.02, l + 0.02, BR, S0); put(-0.02, l + 0.02, H0, top); let x = -0.02; const seg = (a, c) => { if (door && door[0] >= a - 0.03 && door[1] <= c + 0.03) { put(a, door[0], S0, H0); put(door[1], c, S0, H0); put(door[0], door[1], BR + 2.08, H0); } else put(a, c, S0, H0); }; for (const w of wins) { seg(x, w[0]); x = w[1]; } seg(x, l + 0.02); b.collide(l / 2, (S0 + H0) / 2, t / 2, l, H0 - S0, t); }
     for (const w of wins) { // rounded steel frames with bolts, inside and out
       const fw = 0.075, r = 0.13; const fr = (B, z0, z1, mat, c) => { const x0 = w[0], x1 = w[1]; B.bb(x0, S0, z0, x0 + fw, H0, z1, mat, c, { solid: false }); B.bb(x1 - fw, S0, z0, x1, H0, z1, mat, c, { solid: false }); B.bb(x0, S0, z0, x1, S0 + fw, z1, mat, c, { solid: false }); B.bb(x0, H0 - fw, z0, x1, H0, z1, mat, c, { solid: false }); for (const [cx, cy, a] of [[x0 + fw + r, S0 + fw + r, Math.PI], [x1 - fw - r, S0 + fw + r, 1.5 * Math.PI], [x1 - fw - r, H0 - fw - r, 0], [x0 + fw + r, H0 - fw - r, Math.PI / 2]]) { const n = 6; for (let i = 0; i < n; i++) { const a0 = a + (i / n) * Math.PI / 2, a1 = a + ((i + 1) / n) * Math.PI / 2; const px = cx + (Math.cos(a + Math.PI / 4) > 0 ? r : -r), py = cy + (Math.sin(a + Math.PI / 4) > 0 ? r : -r); const A = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r], C = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r]; B.quad([px, py, z1], [A[0], A[1], z1], [C[0], C[1], z1], [px, py, z1], mat, c); B.quad([px, py, z0], [C[0], C[1], z0], [A[0], A[1], z0], [px, py, z0], mat, c); B.quad([A[0], A[1], z0], [C[0], C[1], z0], [C[0], C[1], z1], [A[0], A[1], z1], mat, c); } } };
       fr(b, -0.05, 0.05, 'steel', 0x4b5054); fr(bi, t - 0.06, t + 0.035, 'steel', 0x3c4246); for (let k = 0; k < 2; k++) { const n = Math.round((w[1] - w[0]) / 0.17); for (let i = 1; i < n; i++) bi.cyl(w[0] + (i * (w[1] - w[0])) / n, k ? H0 - 0.035 : S0 + 0.035, t + 0.04, 0.011, 0.011, 0.012, 6, 'steel', 0x777c80, { rx: Math.PI / 2 }); const m = Math.round((H0 - S0) / 0.17); for (let i = 1; i < m; i++) bi.cyl(k ? w[1] - 0.035 : w[0] + 0.035, S0 + (i * (H0 - S0)) / m, t + 0.04, 0.011, 0.011, 0.012, 6, 'steel', 0x777c80, { rx: Math.PI / 2 }); }
@@ -158,9 +161,8 @@ function wheelhouse(b, bi) {
     b.pop(); bi.pop(); return { p, ry, l, wins };
   };
   const glazed = []; const f = 0.11; glazed.push(wall(o[1], o[2], [[f, Math.hypot(o[2][0] - o[1][0], o[2][1] - o[1][1]) - f]])); glazed.push(wall(o[2], o[3], [[0, 2], [2, 4], [4, 7], [7, 9], [9, 11]].map(([a, c]) => [a + f, c - f]))); glazed.push(wall(o[3], o[4], [[f, Math.hypot(o[4][0] - o[3][0], o[4][1] - o[3][1]) - f]]));
-  const sl = WH.za - WH.zs; glazed.push(wall(o[0], o[1], [[sl - 2.6, sl - 0.15]])); glazed.push(wall(o[4], o[5], [[0.15, 2.6]])); // side doors aft of these windows
+  const sl = WH.za - WH.zs; glazed.push(wall(o[0], o[1], [[sl - 2.6, sl - 0.15]], [WH.za - 70.1, WH.za - 69.2])); glazed.push(wall(o[4], o[5], [[0.15, 2.6]], [69.2 - WH.zs, 70.1 - WH.zs])); // side doors aft of these windows
   wall(o[5], o[0], []);
-  for (const sd of [-1, 1]) door(b, sd * (WH.x2 + 0.0), BR, WH.zs + 4.6, (sd * Math.PI) / 2); b.doorGaps = [];
   // roof and eyebrow
   const roof = (dz, y0, y1, mat, c) => { const p = o.map(([x, z]) => [x + Math.sign(x) * dz, z + (z < 70 ? -dz : dz)]); b.prism(p.map(q => q), y0, y1, mat, c); }; roof(0.42, top, top + 0.2, 'white', WHT); roof(0.36, top + 0.2, top + 0.225, 'deck', 0x6d7a78); b.collide(0, top + 0.1, (WH.zf + WH.za) / 2, 2 * WH.x2 + 0.6, 0.25, WH.za - WH.zf + 0.8);
   // window-washing catwalk ahead of the starboard half

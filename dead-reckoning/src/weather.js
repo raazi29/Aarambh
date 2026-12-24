@@ -32,6 +32,7 @@ export class Weather {
     this.brk = [tab([[0, 0.1], [12, 0.2], [20, 0.30], [33, 0.40], [52, 0.5], [66, 0.58]], k), 0, 1.6, tab([[0, 8], [33, 11], [66, 16]], k)]; this.brk[1] = this.brk[0] - 0.34;
     for (const n in o) if (n in this && !['sunAz', 'sunEl'].includes(n)) this[n] = o[n];
   }
+  hsFor(k) { return tab(HS, k) * this.shelter; }
   update(dt) {
     const d = this.target - this.kts; if (Math.abs(d) > 0.01) this.kts += Math.sign(d) * Math.min(Math.abs(d), dt * (1.2 + Math.abs(d) * 0.12)); this.compute();
   }

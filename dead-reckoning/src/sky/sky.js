@@ -57,7 +57,7 @@ export class Sky {
          float e=de*.016; od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.10*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
          float skyV=exp(-min(de,1.4)*(1.-h)*uCloud.w*.0016)*.9+.1; vec3 amb=mix(uAmbB*.55,uAmbT,smoothstep(0.,1.,h))*skyV*.5+uAmbB*.10*(1.-h); vec3 S=uSunC*b*mix(vec3(1.),vec3(.80,.95,1.16),1.-exp(-od*.5))*12.566*.32+amb*vec3(.36,.44,.54)*mix(1.45,.85,clamp(od*.12,0.,1.));
          float ds=clamp(.42/e,base*.16,base); float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.02) break; last=ds; t+=ds; } }
-       float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z); float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)*(1.-T*.0)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.46+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z); vec3 col=sky*T+L; float skyT=T*(1.-ci*.7);
+       float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z); float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)*(1.-T*.0)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.46+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z); vec3 col=sky*T+L; col=mix(col,dot(col,vec3(.24,.62,.14))*vec3(.94,.995,1.05),uHaze.w); float skyT=T*(1.-ci*.7);
        // crepuscular rays: single scattering in the haze below cloud base, shadowed by the cloud map
        if(uShaft>0.){ float tb=min(t0,22000.); float ds=tb/20.; float t=ds*rnd.y; float acc=0.,tr=1.; for(int i=0;i<20;i++){ vec3 p=d*t; vec2 g=p.xz-uSun.xz/max(uSun.y,.06)*p.y; vec2 gu=abs(g/uShSize); float sh=mix(textureLod(uShadow,g/uShSize+.5,1.).r,1.-min(uCloud.x,1.)*.92,smoothstep(.36,.48,max(gu.x,gu.y))); float k=uShaft*3.2e-5*exp(-p.y/1400.); acc+=tr*k*ds*sh; tr*=exp(-k*ds*.6); t+=ds; } float pm=mix(hg(c,.68),hg(c,.1),.4); col+=uSunC*acc*pm*5.*mix(1.,.25+.75*smoothstep(0.,.07,d.y),uHaze.z); }
        o=vec4(min(col,vec3(400.)),skyT); }`);
@@ -102,7 +102,7 @@ export class Sky {
     }
     if (skip) return; const passes = full || 1;
     for (let i = 0; i < passes; i++) {
-      const uu = { ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, 0], uSeed: this.seed, uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps };
+      const uu = { ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps };
       const gl = gp.gl; const sw = this.W / nStrip;
       if (nStrip > 1) { gl.enable(gl.SCISSOR_TEST); gl.scissor(this.strip * sw, 0, sw, this.H); }
       gp.run(this.pPano, [this.pano], [0, 0, this.W, this.H], uu, this.fresh ? 0 : full ? 1 / (i + 1) : 0.35);

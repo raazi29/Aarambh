@@ -56,7 +56,7 @@ export function patch(mat, o = {}) {
     f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n if(vWP.y<uClip) discard; float occl=1.; float sunK=uSunK;\n ${o.color || ''}`);
     f = f.replace('#include <clearcoat_normal_fragment_begin>', `${o.normal || ''}\n#include <clearcoat_normal_fragment_begin>`);
     f = f.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-      vec3 wN=inverseTransformDirection(normal,viewMatrix); material.multiScatteringCompensation=vec3(1.);
+      vec3 wN=inverseTransformDirection(normal,viewMatrix); material.multiScatteringCompensation=vec3(1.); material.specularF90=mix(1.,.22,smoothstep(.08,.45,material.roughness)); /* rough paint shades itself at grazing angles */ material.specularColor*=mix(1.,.35,smoothstep(.48,.62,material.roughness));
       { vec3 gN=normalize(cross(dFdx(vWP),dFdy(vWP))); if(dot(gN,uCam-vWP)<0.) gN=-gN; directLight.direction=uSunView; float ndl=dot(wN,uSunDir); directLight.visible=ndl>0.; if(ndl>0.){ directLight.color=uSunCol*sunK*sunShadow(vWP,gN); RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);} }`);
     const irr = o.interior ? (o.interiorIrr || 'interiorIrr(wN,vWP)') : 'shIrr(wN)';
     f = f.replace('#include <lights_fragment_maps>', `

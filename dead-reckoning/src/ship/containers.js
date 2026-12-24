@@ -19,7 +19,7 @@ export function logoAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return (atlas = t);
 }
 // weathered liveries: [colour, weight]
-const PAL = [[[0.30, 0.066, 0.028], 24], [[0.40, 0.120, 0.045], 17], [[0.19, 0.050, 0.026], 12], [[0.024, 0.075, 0.170], 9], [[0.055, 0.145, 0.275], 9], [[0.47, 0.46, 0.42], 9], [[0.27, 0.30, 0.31], 8], [[0.50, 0.200, 0.050], 6], [[0.50, 0.33, 0.10], 3], [[0.050, 0.20, 0.20], 4], [[0.13, 0.31, 0.33], 5], [[0.06, 0.150, 0.085], 2], [[0.17, 0.052, 0.030], 4]];
+const PAL = [[[0.30, 0.066, 0.028], 24], [[0.40, 0.120, 0.045], 17], [[0.19, 0.050, 0.026], 12], [[0.024, 0.075, 0.170], 9], [[0.055, 0.145, 0.275], 9], [[0.36, 0.35, 0.32], 5], [[0.27, 0.30, 0.31], 8], [[0.50, 0.200, 0.050], 6], [[0.50, 0.33, 0.10], 3], [[0.050, 0.20, 0.20], 4], [[0.13, 0.31, 0.33], 5], [[0.06, 0.150, 0.085], 2], [[0.17, 0.052, 0.030], 4]];
 const TOT = PAL.reduce((a, p) => a + p[1], 0);
 export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[0]; } return PAL[0][0]; }
 
@@ -76,11 +76,11 @@ export function shadowProxy(list) { const M = new THREE.InstancedMesh(new THREE.
 // ship stowage plan. Returns visible boxes plus the bay table used for collision and lashing bridges.
 export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i * 14.6, fwd: true, i }); for (let i = 0; i < 4; i++) BAYS.push({ s0: -90.6 - CL - i * 14.6, fwd: false, i });
 export function stow(hbf, seed = 11) {
-  const r = rng(seed), out = []; const plan = [5, 6, 6, 5, 6, 6, 5, 6, 5, 5, 4, 3], aft = [6, 6, 6, 5];
+  const r = rng(seed), out = []; const plan = [4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 3, 2], aft = [6, 6, 6, 5];
   BAYS.forEach(b => {
     const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = b.fwd && b.i === 11 ? Math.min(nMax, 10) : nMax; /* the foremost bay leaves the forecastle stairs clear */ const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage
-    let k = 0; while (k < b.n) { const w = 3 + Math.floor(r() * 5); const q = r(), v = q < 0.62 ? 0 : q < 0.9 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(base + v); }
+    let k = 0; while (k < b.n) { const w = 3 + Math.floor(r() * 5); const q = r(), v = q < 0.66 ? 0 : q < 0.95 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
     b.x0 = (-(b.n - 1) / 2) * ROW; b.split = Array.from({ length: b.n }, () => r() < 0.2);
   });
   const sorted = BAYS.slice().sort((a, b) => a.s0 - b.s0); const topAt = (b, x) => { if (!b) return 0; const k = Math.round((x - b.x0) / ROW); return k < 0 || k >= b.n ? 0 : b.t[k]; };

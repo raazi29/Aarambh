@@ -4,10 +4,10 @@ import { CH, portToWorld, worldToPort } from '../shots.js';
 import { tug, bulkShip } from './ships.js';
 import { buoy } from './structures.js';
 import { clamp } from '../core/gp.js';
-export const BUOYS = [[-75, -1063, 1], [236, -1083, 0], [186, -563, 0]]; for (const c of [-3400, -2600, -1900, -260]) BUOYS.push([-118, c, 1], [118, c, 0]); BUOYS.push([-90, 212, 1], [205, 170, 0], [-320, 306, 1], [118, 323, 0], [-560, 520, 1], [-400, 830, 1], [128, 800, 0], [-215, 1000, 1], [-190, 1500, 1], [-150, 2100, 1], [-160, 2900, 1]);
+export const BUOYS = [[-75, -1063, 1], [236, -1083, 0], [186, -563, 0]]; for (const c of [-3400, -2600, -1900, -260]) BUOYS.push([-118, c, 1], [118, c, 0]); BUOYS.push([-58, 80, 1], [92, -30, 0], [-90, 212, 1], [205, 170, 0], [-320, 306, 1], [118, 323, 0], [-560, 520, 1], [-400, 830, 1], [128, 800, 0], [-215, 1000, 1], [-190, 1500, 1], [-150, 2100, 1], [-160, 2900, 1]);
 // [ship-relative placement per shot]: port frame l, c, heading offset, speed factor, bow wave
 const PLACE = {
-  3: [[30, -96, 0, 1]], 4: [[76, -344, 0.02, 1]], 5: [[116, 77, 0.03, 1], [-20, 0, -0.06, 1]], 6: [[61, 586, -0.06, 1.35]], 7: [[-57, -790, 0.02, 1]], 8: [[108, 159, -0.5, 1], [-136, 330, 2.75, 1, 'coaster']], 1: [], 2: [],
+  3: [[30, -96, 0, 1]], 4: [[76, -344, 0.02, 1]], 5: [[116, 77, 0.03, 1], [-20, 0, -0.06, 1]], 6: [[61, 586, -0.06, 1.35]], 7: [[-57, -790, 0.02, 1]], 8: [[66, 42, -0.42, 1], [-124, 330, 2.35, 1, 'coaster']], 1: [], 2: [],
 };
 export class Traffic {
   constructor(game) {
@@ -33,7 +33,7 @@ export class Traffic {
   pose(o, dt, snap) {
     const h = (x, z) => this.game.sim.height(x, z), k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
     for (const v of this.list) { const sn = Math.sin(v.psi), cs = Math.cos(v.psi), a = v.L * 0.36, w = v.B * 0.4; const f = h(v.x + sn * a, v.z - cs * a), b = h(v.x - sn * a, v.z + cs * a), r = h(v.x + cs * w, v.z + sn * w), l = h(v.x - cs * w, v.z - sn * w); v.y += ((f + b + r + l) / 4 - v.y) * k; v.pit += (Math.atan2(f - b, 2 * a) * 0.8 + (v.co ? 0 : v.u * 0.006) - v.pit) * k; v.rol += (Math.atan2(l - r, 2 * w) * 0.6 - v.rol) * k; v.g.position.set(v.x - o.x, v.y, v.z - o.z); v.g.rotation.set(v.pit, -v.psi, -v.rol); }
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1.25, 1.25, 1.25); let i = 0, j = 0; const cam = this.game.cam.position; for (const b of this.bs) { const x = b.x - o.x, z = b.z - o.z; const d = Math.hypot(x - cam.x, z - cam.z); if (d < 2500) { const y0 = h(b.x, b.z), d1 = h(b.x + 2.5, b.z), d2 = h(b.x, b.z + 2.5); b.y += (y0 - b.y) * k; b.tz += (Math.atan2(d1 - y0, 2.5) - b.tz) * k; b.tx += (-Math.atan2(d2 - y0, 2.5) - b.tx) * k; } q.setFromEuler(e.set(b.tx, 0.7, b.tz)); m.compose(new THREE.Vector3(x, b.y, z), q, one); if (b.red) this.red.setMatrixAt(i++, m); else this.green.setMatrixAt(j++, m); } this.red.instanceMatrix.needsUpdate = this.green.instanceMatrix.needsUpdate = true;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1.5, 1.5, 1.5); let i = 0, j = 0; const cam = this.game.cam.position; for (const b of this.bs) { const x = b.x - o.x, z = b.z - o.z; const d = Math.hypot(x - cam.x, z - cam.z); if (d < 2500) { const y0 = h(b.x, b.z), d1 = h(b.x + 2.5, b.z), d2 = h(b.x, b.z + 2.5); b.y += (y0 - b.y) * k; b.tz += (Math.atan2(d1 - y0, 2.5) - b.tz) * k; b.tx += (-Math.atan2(d2 - y0, 2.5) - b.tx) * k; } q.setFromEuler(e.set(b.tx, 0.7, b.tz)); m.compose(new THREE.Vector3(x, b.y, z), q, one); if (b.red) this.red.setMatrixAt(i++, m); else this.green.setMatrixAt(j++, m); } this.red.instanceMatrix.needsUpdate = this.green.instanceMatrix.needsUpdate = true;
     const u = this.game.ocean.u; for (let n = 0; n < 4; n++) { const v = this.list[n]; if (v) { u.uTug.value[n].set(v.x - o.x, v.z - o.z, Math.sin(v.psi), Math.cos(v.psi)); u.uTugD.value[n].set(v.L / 2 - 0.3, v.B / 2 - 0.35, 0, 0); } else u.uTugD.value[n].set(0, 0, 0, 0); }
   }
 }

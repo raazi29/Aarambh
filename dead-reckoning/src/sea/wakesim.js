@@ -25,7 +25,7 @@ export class WakeSim {
     this.kel = gp.texArray(W, H, 5, 'r32f', { data: all });
     this.pRaw = gp.program('wake', `${VESSEL} uniform float uSpan,uT; uniform vec2 uCenM; uniform vec4 uKelT; layout(location=0) out vec4 o;
       float kel(float lay, vec2 sn, vec4 inf, float sc){ vec2 uv=vec2((sn.x/sc+inf.z)/inf.x, sn.y/sc/inf.y+.5); if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return 0.; float a=floor(lay); float f=lay-a; float h=texture(uKel,vec3(uv,a)).r; if(f>.001) h=mix(h,texture(uKel,vec3(uv,a+1.)).r,f); return h; }
-      void main(){ vec2 p=(vUv-.5)*uSpan; float H=0.,E=0.,B=0.; float n1=texture(uNoise,(p+uCenM)/47.).r, n2=texture(uNoise,(p+uCenM)/19.+vec2(0.,uT*.05)).g, n3=texture(uNoise,(p+uCenM)/7.3-vec2(uT*.07,0.)).b;
+      void main(){ vec2 p=(vUv-.5)*uSpan; float H=0.,E=0.,B=0.,Lc=0.; float n1=texture(uNoise,(p+uCenM)/47.).r, n2=texture(uNoise,(p+uCenM)/19.+vec2(0.,uT*.05)).g, n3=texture(uNoise,(p+uCenM)/7.3-vec2(uT*.07,0.)).b;
        for(int i=0;i<uVN;i++){ vec2 d=p-uV0[i].xy; vec2 sc=uV0[i].zw; float s=d.x*sc.x-d.y*sc.y; float n=d.x*sc.y+d.y*sc.x; vec4 a=uV1[i], b=uV2[i], c=uV3[i]; float U=a.z; float back=max(0.,-s); n+=b.z*back*back*.5; 
         H+=kel(a.w,vec2(s,n),i==0?uKelInfo:uKelT,c.x)*b.x; if(U<.15&&b.w<.01) continue;
         float hb=hbreadth(i,clamp(s,-a.x+.5,a.x)); float an=abs(n); float big=a.x/150.; float k=clamp(U/6.5,0.,1.4); k*=k;
@@ -35,13 +35,15 @@ export class WakeSim {
           H+=sz*env*prof; float inr=smoothstep(hs+off+wdt*1.0,hs+off-wdt*.1,an)*smoothstep(-6.,1.,xs)*step(-7.,xs); float tail=exp(-max(xs-20.,0.)/50.); float crest=exp(-e*e/(wdt*wdt*.75)); float fo=(crest*1.5*(.55+n2)+inr*(.35+1.05*smoothstep(.42,.75,n2+n3*.25))*exp(-xs/36.))*tail*clamp(sz/(1.1*wd),0.,1.6)*smoothstep(-6.,1.,xs); E=max(E,fo); B=max(B,inr*tail*.8*clamp(sz*.6,0.,1.));
           // splash collar on the bulb
           vec2 bb=vec2((s-c.z-3.*big)/(8.*wd),n/(6.5*wd)); float rb=length(bb); E=max(E,smoothstep(1.25,.6,rb)*smoothstep(.2,1.2,sz/wd)*(.45+n2)); H+=sz*.35*exp(-rb*rb*1.6); }
+        if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)); float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3); float o2=(2.5+xs*mix(.16,.088,big)+(n1-.5)*(4.+xs*.03))*wd, w2=(2.2+xs*.034)*wd; float e3=an-hs-o2; float fr2=e3>0.?exp(-e3*e3/(w2*w2*.22)):exp(-e3*e3/(w2*w2*2.6)); float al=smoothstep(4.,22.,xs)*exp(-max(xs-60.,0.)/170.); Lc=max(Lc,fr2*al*sp*(.25+1.0*smoothstep(.34,.62,n4*.6+n1*.4))); 
+          float e4=an-hs; if(s>-a.x-4.) Lc=max(Lc,smoothstep(9.*wd,.5,e4+(n1-.5)*7.*wd)*step(-1.,e4)*sp*(.2+.8*smoothstep(.4,.7,n4*.5+n2*.5))*smoothstep(0.,14.,xs)); }
         // turbulent boundary layer along the sides
         float e2=an-hb; if(abs(s)<a.x&&e2>-1.){ float wl=mix(1.6,4.5,smoothstep(a.x,-a.x,s))*mix(.45,1.,big); float ts=smoothstep(wl,wl*.2,e2+ (n1-.5)*wl*1.6); E=max(E,ts*(.25+.95*smoothstep(.45,.8,n2*.7+n3*.45))*k*.85); B=max(B,ts*.35*k); }
         // propeller race and transom wake
-        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float wa=(hb*0.+a.y*.42)+max(xa,0.)*.045+(n1-.5)*4.*big; float q=an/max(wa,.1); float core=smoothstep(1.15,.35,q)*exp(-max(xa,0.)/(a.x*1.1)); float w=max(b.w,k*.55); E=max(E,core*w*(.35+1.3*smoothstep(.35,.8,n2*.6+n3*.6))); B=max(B,smoothstep(1.3,.2,q)*w*1.5*exp(-max(xa,0.)/(a.x*2.2)));
-          float edge=exp(-pow((q-1.05)*3.2,2.))*exp(-max(xa,0.)/(a.x*1.6)); E=max(E,edge*k*(.3+.9*n2)); H+=core*w*(n3-.5)*1.1*mix(.5,1.,big)+core*w*(n2-.5)*1.3*mix(.4,1.,big); }
+        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float wa=a.y*mix(.80,.44,big)+max(xa,0.)*mix(.11,.05,big)+(n1-.5)*4.*big; float q=an/max(wa,.1); float core=smoothstep(1.15,.35,q)*exp(-max(xa,0.)/(a.x*1.1)); float w=max(b.w,k*.55); E=max(E,core*w*(.35+1.3*smoothstep(.35,.8,n2*.6+n3*.6))); B=max(B,smoothstep(1.3,.2,q)*w*1.5*exp(-max(xa,0.)/(a.x*2.2)));
+          Lc=max(Lc,smoothstep(1.5,.5,q)*exp(-max(xa,0.)/(a.x*3.))*clamp(w*1.2,0.,1.)); float edge=exp(-pow((q-1.05)*3.2,2.))*exp(-max(xa,0.)/(a.x*1.6)); E=max(E,edge*k*(.3+.9*n2)); H+=core*w*(n3-.5)*1.1*mix(.5,1.,big)+core*w*(n2-.5)*1.3*mix(.4,1.,big); }
        }
-       vec2 ed=abs(vUv-.5)*2.; float f=1.-smoothstep(.86,.99,max(ed.x,ed.y)); o=vec4(H*f,E,B,1.); }`);
+       vec2 ed=abs(vUv-.5)*2.; float f=1.-smoothstep(.86,.99,max(ed.x,ed.y)); o=vec4(H*f,E,B,Lc*f); }`);
     this.pSlope = gp.program('wslope', `uniform sampler2D uRaw; uniform float uTx; layout(location=0) out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uRaw,0)-1; 
       #define T(a,b) texelFetch(uRaw,clamp(p+ivec2(a,b),ivec2(0),m),0).r
       vec4 c=texelFetch(uRaw,p,0); o=vec4(c.r,(T(1,0)-T(-1,0))/(2.*uTx),(T(0,1)-T(0,-1))/(2.*uTx),c.g); }`);
@@ -50,12 +52,12 @@ export class WakeSim {
       void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.); float xz=0.; float h=0.;
        for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; }
        float jx=1.+uChop*dv.z, jz=1.+uChop*dv.w, jo=uChop*xz; float tr=.5*(jx+jz); float ev=tr-sqrt(max(0.,.25*(jx-jz)*(jx-jz)+jo*jo));
-       float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float off=(nz-.5)*.16+float(uLay)*.045, br=smoothstep(uBrk.x+off,uBrk.y+off,ev);
-       vec3 wk=vec3(0.); vec2 wu=(rel-uWc)/uWakeSpan+.5; if(all(greaterThan(wu,vec2(.002)))&&all(lessThan(wu,vec2(.998)))) wk=textureLod(uWake,wu,0.).rgb;
+       float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float off=(nz-.5)*.16+float(uLay)*.045, br=uBrk.x<-5.?0.:smoothstep(uBrk.x+off,uBrk.y+off,ev);
+       vec4 wk=vec4(0.); vec2 wu=(rel-uWc)/uWakeSpan+.5; if(all(greaterThan(wu,vec2(.002)))&&all(lessThan(wu,vec2(.998)))) wk=textureLod(uWake,wu,0.);
        ivec2 q=w-(uCp-uF/2); bool ok=uClear<.5&&all(greaterThanEqual(q,ivec2(0)))&&all(lessThan(q,ivec2(uF))); vec4 pv=ok?texelFetch(uPrev,ivec3(p,int(uLay)),0):vec4(br,br*.8,0.,0.);
        if(ok){ int L=int(uLay); vec4 av=.25*(texelFetch(uPrev,ivec3((p+ivec2(1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(uF-1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,1))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,uF-1))%uF,L),0)); pv=mix(pv,av,clamp(uDt*.35/uTexel,0.,.3)); }
        float fr=pv.r*exp(-uDt/uBrk.z), la=pv.g*exp(-uDt/uBrk.w), bu=pv.b*exp(-uDt/(uBrk.w*.9)); float src=max(br,wk.g);
-       fr=max(fr,min(src,1.)); la=max(la,min(max(fr*.92,src*.9),1.)); bu=max(bu,min(1.,max(wk.b,br*.55))); o=vec4(fr,la,bu,1.); }`);
+       fr=max(fr,min(src,1.)); la=max(la,min(max(fr*.92,src*.9),1.)); bu=max(bu,min(1.,max(wk.b,br*.55))); float dz=fract(sin(dot(gl_FragCoord.xy+uMx.xy*91.,vec2(12.9898,78.233)))*43758.5453)-.5; float wl=ok?max(0.,pv.a*exp(-uDt/62.)+dz*.0006):0.; wl=max(wl,min(1.,max(wk.a,wk.g*.8))); o=vec4(fr,la,bu,wl); }`);
   }
   // vessels: world positions (double); centre: focus position
   update(ocean, vessels, center, dt, t, brk) {

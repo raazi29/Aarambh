@@ -19,7 +19,7 @@ export function logoAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return (atlas = t);
 }
 // weathered liveries: [colour, weight]
-const PAL = [[[0.215, 0.052, 0.034], 21], [[0.27, 0.075, 0.045], 14], [[0.165, 0.045, 0.034], 10], [[0.018, 0.062, 0.150], 10], [[0.030, 0.105, 0.225], 7], [[0.33, 0.34, 0.32], 12], [[0.22, 0.25, 0.255], 8], [[0.40, 0.165, 0.042], 5], [[0.44, 0.28, 0.07], 4], [[0.045, 0.17, 0.165], 4], [[0.10, 0.27, 0.275], 5], [[0.05, 0.135, 0.075], 3], [[0.12, 0.035, 0.05], 4]];
+const PAL = [[[0.31, 0.052, 0.030], 20], [[0.40, 0.095, 0.040], 14], [[0.19, 0.040, 0.030], 9], [[0.016, 0.072, 0.200], 11], [[0.030, 0.135, 0.320], 8], [[0.46, 0.46, 0.43], 11], [[0.26, 0.30, 0.31], 7], [[0.52, 0.190, 0.035], 6], [[0.56, 0.34, 0.06], 5], [[0.040, 0.21, 0.21], 5], [[0.10, 0.33, 0.35], 5], [[0.05, 0.165, 0.085], 3], [[0.14, 0.030, 0.050], 3]];
 const TOT = PAL.reduce((a, p) => a + p[1], 0);
 export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[0]; } return PAL[0][0]; }
 
@@ -39,7 +39,7 @@ export function containerMaterial(o = {}) {
        { float id=floor(fract(seed*13.7)*16.); vec4 r=vec4(hs.z-1.95,hs.y-.62,1.55,.36); float m=txt(p,r,vec4(mod(id,4.)*.25,.7578+floor(id*.25)*.0605,mod(id,4.)*.25+.25,.7578+floor(id*.25)*.0605+.0605)); col=mix(col,dot(col,vec3(.3,.6,.1))>.16?vec3(.03):vec3(.55),m*.7); }
      } else if(abs(n.y)>.5){ // roof
        float ez=hs.z-abs(q.z), ex=hs.x-abs(q.x); frame=max(step(ez,.16),step(ex,.07)); float h=trap(q.z+seed,.209,d); float f=1.-smoothstep(.04,.10,px); if(frame<.5){ relief=.6; cBump.z=-d*.30*f; dk=mix(.96,mix(.90,1.02,h),f); } edge=min(ez,ex);
-       col=mix(col,vec3(dot(col,vec3(.33)))*1.05+.02,.16+.22*fract(seed*5.7)); // sun-bleached
+       col=mix(col,vec3(dot(col,vec3(.33)))*1.05+.02,.05+.16*fract(seed*5.7)); // sun-bleached
      } else { // ends
        bool door=(n.z>0.)==(vPar.z>.5); float ex=hs.x-abs(q.x), ey=min(q.y+hs.y,hs.y-q.y); edge=min(ex,ey); frame=max(step(ex,.10),max(step(hs.y-q.y,.11),step(q.y+hs.y,.15)));
        if(door){ float ax=abs(q.x); float gap=smoothstep(.022,.010,ax)+smoothstep(.02,.008,abs(ex-.12)); float bar=0.; float db=0.; for(int i=0;i<2;i++){ float bx=i==0?.30:.80; float t=(ax-bx)/.024; if(abs(t)<1.){ bar=1.; db=t*sign(q.x); } } float br=0.; for(int i=0;i<4;i++){ float by=-hs.y+.35+float(i)*.62; br=max(br,step(abs(q.y-by),.035)*step(min(abs(ax-.30),abs(ax-.80)),.075)); } float hd=step(abs(q.y+.28),.022)*step(abs(ax-.55),.22)*step(.5,frame<.5?1.:0.); float pn=step(.5,fract((q.y+hs.y)/.52))*0.; float rb=smoothstep(.03,.0,abs(fract((q.y+hs.y-.2)/.58)-.5)*.58-.02);
@@ -55,7 +55,7 @@ export function containerMaterial(o = {}) {
      float ru=smoothstep(.12,.0,edge)*.34+g1.r*.42+g2.r*.44+(1.-up)*(st2-.5)*.22; ru=smoothstep(1.02-wr*.26,1.15-wr*.20,ru+frame*.08+(1.-dk)*.12); vec3 rc=mix(vec3(.21,.082,.034),vec3(.085,.036,.020),g3.b); col=mix(col,rc,ru*.86); float sc=smoothstep(.75,.95,g2.g)*step(.45,g1.g+wr*.3); col=mix(col,mix(rc,vec3(.3),.4),sc*.35);
      // occlusion from neighbouring stacks: iDep = depth below the neighbour's top on +x,-x,+z,-z (0 = open)
      float dep=n.x>.5?vDep.x:n.x<-.5?vDep.y:n.z>.5?vDep.z:n.z<-.5?vDep.w:-1.; float gp=abs(n.x)>.5?.20:2.1; if(dep>=0.){ float dd=max(0.,dep+hs.y-q.y); if(dep>.01) occl=mix(.03,1.,1./(1.+dd/gp*.9)); }
-     occl*=1.-.45*smoothstep(.10,.0,q.y+hs.y)*(1.-up); diffuseColor.rgb=col*dk; roughnessFactor=mix(.50,.72,g2.b)+ru*.25; float wet=uWet*(.5+.5*up); roughnessFactor=mix(roughnessFactor,.20+.18*g2.b,wet*.8); diffuseColor.rgb*=1.-wet*.32; metalnessFactor=0.; cH=(g2.a*.7+g1.a)*.018*relief;`,
+     occl*=1.-.45*smoothstep(.10,.0,q.y+hs.y)*(1.-up); diffuseColor.rgb=col*dk; roughnessFactor=mix(.50,.72,g2.b)+ru*.25; float wet=uWet*(.5+.5*up); roughnessFactor=mix(roughnessFactor,.36+.22*g2.b,wet*.7); diffuseColor.rgb*=1.-wet*.24; metalnessFactor=0.; cH=(g2.a*.7+g1.a)*.018*relief;`,
     normal: `{ vec3 nn=normalize(vCN+ (abs(vCN.x)>.5?vec3(0.,0.,cBump.z):abs(vCN.y)>.5?vec3(0.,0.,cBump.z):vec3(cBump.x,0.,0.))); vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); vec3 qx=dFdx(vCP), qy=dFdy(vCP); 
        // rebuild an object->view rotation from the position derivatives
        vec3 nv=normal; vec3 qn=normalize(vCN); float a=dot(qx,qx),b=dot(qx,qy),c=dot(qy,qy); float dt=max(a*c-b*b,1e-12); vec3 tn=nn-qn*dot(nn,qn); float ex=dot(tn,qx),ey=dot(tn,qy); vec3 tv=((c*ex-b*ey)*dpx+(a*ey-b*ex)*dpy)/dt; normal=normalize(nv*max(dot(nn,qn),.05)+tv);

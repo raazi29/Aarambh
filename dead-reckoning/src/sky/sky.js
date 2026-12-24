@@ -8,7 +8,7 @@ const float RE=6360e3; const float HR=8000.; const float HM=1200.; const vec3 BR
 vec3 dens(float h){ return vec3(exp(-h/HR),exp(-h/HM),max(0.,1.-abs(h-25e3)/15e3)); }
 vec3 ext(vec3 d){ return BR*d.x+vec3(uMie*1.11)*d.y+BO*d.z; }
 float atm(float h,float mu,float R){ float r=RE+h; return -r*mu+sqrt(max(0.,r*r*(mu*mu-1.)+R*R)); }
-vec3 sunT(float h,float mu){ float L=atm(h,mu,RE+60e3); float r=RE+h; float dip=-sqrt(max(0.,1.-(RE/r)*(RE/r))); vec3 od=vec3(0.); float ds=L/10.; for(int i=0;i<10;i++){ float s=(float(i)+.5)*ds; float hh=sqrt(r*r+s*s+2.*r*s*mu)-RE; od+=ext(dens(max(hh,0.)))*ds; } return exp(-od)*smoothstep(dip-.012,dip+.012,mu); }
+vec3 sunT(float h,float mu){ float L=atm(h,mu,RE+60e3); float r=RE+h; float dip=-sqrt(max(0.,1.-(RE/r)*(RE/r))); vec3 od=vec3(0.); float ds=L/10.; for(int i=0;i<10;i++){ float s=(float(i)+.5)*ds; float hh=sqrt(r*r+s*s+2.*r*s*mu)-RE; od+=ext(dens(max(hh,0.)))*ds; } vec3 T=exp(-od); T=mix(T,vec3(dot(T,vec3(.35,.5,.15))),.46); return T*smoothstep(dip-.012,dip+.012,mu); }
 float hg(float c,float g){ float k=1.+g*g-2.*g*c; return (1.-g*g)/(12.566371*k*sqrt(k)); }
 `;
 const CLOUD = `
@@ -82,7 +82,7 @@ export class Sky {
     const RE = 6360e3, R = RE + 60e3, r = RE + h; const L = -r * mu + Math.sqrt(Math.max(0, r * r * (mu * mu - 1) + R * R)); const od = [0, 0, 0], n = 24, ds = L / n;
     for (let i = 0; i < n; i++) { const s = (i + 0.5) * ds, hh = Math.max(0, Math.sqrt(r * r + s * s + 2 * r * s * mu) - RE); const a = Math.exp(-hh / 8000), b = Math.exp(-hh / 1200), c = Math.max(0, 1 - Math.abs(hh - 25e3) / 15e3); od[0] += (5.802e-6 * a + mie * 1.11 * b + 0.65e-6 * c) * ds; od[1] += (13.558e-6 * a + mie * 1.11 * b + 1.881e-6 * c) * ds; od[2] += (33.1e-6 * a + mie * 1.11 * b + 0.085e-6 * c) * ds; }
     const dip = -Math.sqrt(Math.max(0, 1 - (RE / r) ** 2)); const x = Math.min(1, Math.max(0, (mu - dip + 0.012) / 0.024)), f = x * x * (3 - 2 * x);
-    return [Math.exp(-od[0]) * f, Math.exp(-od[1]) * f, Math.exp(-od[2]) * f];
+    const e = od.map(v => Math.exp(-v)), l = e[0] * 0.35 + e[1] * 0.5 + e[2] * 0.15; return e.map(v => (v + (l - v) * 0.46) * f);
   }
   uniforms(w, cam) {
     return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize };

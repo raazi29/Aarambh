@@ -5,6 +5,7 @@ export const THEME = {
   ecdis: { sea: '#a9d8e8', shoal: '#7fbfd8', fair: '#e4f3f4', land: '#dcc66b', edge: '#6d6330', mole: '#8b7d4a', grid: 'rgba(60,90,110,.25)', track: '#1b8a3a', next: '#c23a34', text: '#23323c', chan: '#5a4a9a' },
   light: { sea: '#bfdfe8', shoal: '#a9d3df', fair: '#c9e6ee', land: '#a9bf92', edge: '#7d8d78', mole: '#a6a7a4', grid: null, track: '#2f6fae', next: '#2f6fae', text: '#33444f', chan: null },
   navy: { sea: '#123a5c', shoal: '#123a5c', fair: '#123a5c', land: '#3a5a4a', edge: '#6d8a80', mole: '#7f8c94', grid: 'rgba(150,190,220,.28)', track: '#e6eef4', next: '#e6eef4', text: '#a9c4d8', chan: null },
+  ocean: { sea: '#1f4a63', shoal: '#1f4a63', fair: '#1f4a63', land: '#4a6a5a', edge: '#7d9a90', mole: '#7f8c94', grid: 'rgba(150,200,220,.30)', track: '#d6e6ee', next: '#e6eef4', text: '#b9d4e2', chan: null },
   deep: { sea: '#1d3f5c', shoal: '#1d3f5c', fair: '#1d3f5c', land: '#5b6a72', edge: '#8a979d', mole: '#7c888d', grid: null, track: '#6cb8ee', next: '#d9e6ee', text: '#dfeaf1', chan: '#9fb4c2' },
   blue: { sea: '#3d7398', shoal: '#356788', fair: '#5f97b8', land: '#93a78a', edge: '#61735f', mole: '#b3b7b4', grid: null, track: '#f2f6f8', next: '#f2f6f8', text: '#dfeaf1', chan: null },
 };

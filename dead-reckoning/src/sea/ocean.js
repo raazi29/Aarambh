@@ -27,7 +27,7 @@ const FRAG = `
 ${COMMON}
 ${SHADOW_GLSL}
 uniform highp sampler2DArray uFoam; uniform float uReflK; uniform sampler2D uFoamTex,uNoise,uScene,uDepth,uRefl,uCShadow,uHullTex; uniform vec4 uFoamR0,uFoamR1; uniform vec4 uMss; uniform mat4 uReflM; uniform vec2 uRes; uniform vec4 uNF; uniform mat4 uShipInv; uniform vec4 uTug[4]; uniform vec4 uTugD[4];
-uniform vec3 uBody,uSSS; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
+uniform vec3 uBody,uSSS,uBub; uniform vec4 uCrest; uniform vec4 uWind; uniform vec2 uBrk; uniform float uHs,uShaftSz,uPxAng,uFoamAmt,uReflOn,uCalm; uniform vec2 uFmod;
 varying vec2 vXZ; varying vec3 vW; varying float vH; varying float vD;
 float linD(float d){ return uNF.z>.5? uNF.x*uNF.y/(d*(uNF.y-uNF.x)+uNF.x) : uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); }
 void main(){
@@ -44,14 +44,20 @@ void main(){
   vec4 wk=vec4(0.); vec2 wu=(vXZ-uWakeR.xy)/uWakeR.z+.5; if(all(greaterThan(wu,vec2(0.)))&&all(lessThan(wu,vec2(1.)))){ vec2 we=smoothstep(vec2(.5),vec2(.44),abs(wu-.5)); wk=texture(uWake,wu)*(we.x*we.y); slope+=wk.yz; }
   // ---- foam fields: near simulation, wide simulation, statistical whitecaps beyond
   vec2 f0=(vXZ-uFoamR0.xy), f1=(vXZ-uFoamR1.xy); float e0=max(abs(f0.x),abs(f0.y))/uFoamR0.z, e1=max(abs(f1.x),abs(f1.y))/uFoamR1.z;
-  float br=smoothstep(uBrk.x,uBrk.y,ev); vec3 fF=vec3(br,br*.85,br*.4)*smoothstep(1.4,.2,mj/9.); float spread_=clamp(mj/14.,0.,1.); fF+=vec3(uFoamAmt*spread_*spread_*(.15+2.6*smoothstep(uHs*.12,uHs*.42,vH)))*vec3(1.,1.,.3);
-  if(e1<.49){ vec3 a=texture(uFoam,vec3((vXZ+uFoamR1.w*0.+vec2(0.))/ (uFoamR1.z)+uFmod.y*0.+vec2(uF1.x,uF1.y),1.)).rgb; fF=mix(a,fF,smoothstep(.42,.49,e1)); }
-  if(e0<.49){ vec3 a=texture(uFoam,vec3(vXZ/uFoamR0.z+vec2(uF0.x,uF0.y),0.)).rgb; fF=mix(a,fF,smoothstep(.42,.49,e0)); }
+  float br=smoothstep(uBrk.x,uBrk.y,ev); vec4 fF=vec4(vec3(br,br*.85,br*.4)*smoothstep(1.4,.2,mj/9.),0.); float spread_=clamp(mj/14.,0.,1.); fF+=(uFoamAmt*spread_*spread_*(.15+2.6*smoothstep(uHs*.12,uHs*.42,vH)))*vec4(1.,1.,.3,0.);
+  if(e1<.49){ vec4 a=texture(uFoam,vec3((vXZ+uFoamR1.w*0.+vec2(0.))/ (uFoamR1.z)+uFmod.y*0.+vec2(uF1.x,uF1.y),1.)); fF=mix(a,fF,smoothstep(.42,.49,e1)); }
+  if(e0<.49){ vec4 a=texture(uFoam,vec3(vXZ/uFoamR0.z+vec2(uF0.x,uF0.y),0.)); fF=mix(a,fF,smoothstep(.42,.49,e0)); }
   vec2 fw=vXZ+uFW; vec2 wdir=uWind.xy; vec2 wuv=vec2(dot(fw,vec2(-wdir.y,wdir.x)),dot(fw,wdir));
   // storm streaks aligned with the wind
   float stk=texture(uFoamTex,vec2(wuv.x/70.,wuv.y/170.)).b*.6+texture(uFoamTex,vec2(wuv.x/23.,wuv.y/75.)+.3).b*.4; float streak=smoothstep(.62-uWind.w*.28,.86-uWind.w*.25,stk+.10*clamp(vH/max(uHs,.5),-1.,1.))*uWind.w; 
   vec4 t1=texture(uFoamTex,fw/21.), t2=texture(uFoamTex,fw.yx/7.7+.4); float web=max(t1.r,t2.r*.8*(.6+.5*t1.a)); float dense=t2.g*.6+t1.g*.4; float far=smoothstep(.12,.7,mj);
   float lc=clamp(fF.g,0.,1.); lc=max(lc,streak*.62); float lace=smoothstep(1.02-lc*.93,1.22-lc*.82,web); lace=mix(lace,lc*lc*.62,far); float fr=clamp(fF.r,0.,1.); vec4 t3=texture(uFoamTex,fw/3.1+.17); float hol=dense*.55+t3.g*.25+t1.r*.34+t2.r*.14; float solid=smoothstep(1.08-fr*.92,1.38-fr*.80,hol+.12*t1.a); solid=mix(solid,fr*fr*.8,far); float foam=clamp(max(lace*.86*smoothstep(0.,.25,lc),solid),0.,1.); foam=max(foam,streak*.35*far);
+  // ship-made foam: a web of thin white veins with open cells, clumped, over milky water
+  float wl=clamp(fF.a,0.,1.); float wmilk=0.; if(wl>.004){ float cl=smoothstep(.28,.72,texture(uFoamTex,fw/97.).a*.6+texture(uFoamTex,fw/41.).a*.4); float wq=clamp(pow(wl,.55)*(.30+.95*cl),0.,1.);
+    // the web is resampled coarser with distance so its cells never drop below a few pixels
+    float kl=max(0.,log2(sqrt(mj*mn)/.055+1e-4)-1.); float k0=floor(kl), kf=smoothstep(.25,.75,kl-k0); float s0=34.*exp2(k0*.8), s1=34.*exp2((k0+1.)*.8); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.2/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
+    float v0=max(textureGrad(uFoamTex,fw/s0+.13,dA/s0,dB/s0).r,textureGrad(uFoamTex,fw.yx/(s0*.42)+.61,dA.yx/(s0*.42),dB.yx/(s0*.42)).r*.88), v1=max(textureGrad(uFoamTex,fw/s1+.13,dA/s1,dB/s1).r,textureGrad(uFoamTex,fw.yx/(s1*.42)+.61,dA.yx/(s1*.42),dB.yx/(s1*.42)).r*.88); float vn=mix(v0,v1,kf);
+    float t0=mix(.95,.44,wq); float vf=smoothstep(t0,t0+.18,vn+(t3.g-.5)*.10*(1.-far)); vf=min(1.,vf*(.70+.5*dense)); foam=max(foam,vf*smoothstep(0.,.05,wl)); wmilk=wq; }
   float fh=(foam*(dense-.45)); vec2 fs=vec2(dFdx(fh),dFdy(fh)); 
   slope*=1.-.35*solid; float sig2=unres; float sig=sqrt(max(sig2*.5,1e-5));
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)); float side=dot(N,V); if(side<.02) N=normalize(N+V*(.02-side+.01));
@@ -69,7 +75,7 @@ void main(){
   vec3 E=shIrr(vec3(0.,1.,0.)); vec3 Es=E+sunC*max(L.y,.05)*.9; vec3 body=uBody*Es*.3183;
   float crest=smoothstep(uCrest.x,uCrest.y,vH); float thin=clamp(1.-ev,0.,1.); float back=pow(max(dot(normalize(vec3(L.x,.0,L.z)),-V)*.5+.5,0.),3.); float facing=pow(clamp(dot(N,V),0.,1.),1.2); float slopeT=clamp(length(slope)*1.6,0.,1.);
   vec3 sss=uSSS*(E*.55*(.35+.65*slopeT)+sunC*(.25+1.6*back))*.3183*(crest*(.25+.9*thin)+.35*thin*crest+.10*clamp(vH/uHs+.4,0.,1.))*facing*uCrest.z; body+=sss;
-  float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); body=mix(body,vec3(.050,.225,.205)*Es*.3183*1.45,bub*.72);
+  float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); bub=max(bub*.8,wmilk*.75); body=mix(body,uBub*Es*.3183,bub*.70);
   // see the hull through the thin skin of water
   vec2 suv=gl_FragCoord.xy/uRes; vec2 rfo=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*.03; float zf=1./gl_FragCoord.w; float zs=linD(texture(uDepth,suv+rfo).r); if(zs<zf){ rfo=vec2(0.); zs=linD(texture(uDepth,suv).r); } float th=max(0.,(zs-zf))*dist/zf; vec3 tr3=exp(-th*vec3(.62,.30,.30)); if(th<14.) body=mix(body,texture(uScene,suv+rfo).rgb*.9,tr3*(1.-bub*.8));
   vec3 col=body*(1.-Fm)+refl*Fm*uReflK+spec*(1.-foam*.9);
@@ -96,7 +102,7 @@ export class Ocean {
       uWakeR: x(new THREE.Vector4()), uFoamR0: x(new THREE.Vector4()), uFoamR1: x(new THREE.Vector4()), uF0: x(new THREE.Vector2()), uF1: x(new THREE.Vector2()), uFW: x(new THREE.Vector2()), uFmod: x(new THREE.Vector2()),
       uMss: x(new THREE.Vector4()), uScene: x(null), uDepth: x(null), uRefl: x(null), uReflM: x(new THREE.Matrix4()), uReflOn: x(0), uRes: x(new THREE.Vector2()), uNF: x(new THREE.Vector4()),
       uTug: x([0, 1, 2, 3].map(() => new THREE.Vector4())), uTugD: x([0, 1, 2, 3].map(() => new THREE.Vector4())),
-      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1),
+      uBody: x(new THREE.Color(0.012, 0.045, 0.05)), uBub: x(new THREE.Color(0.07, 0.2, 0.18)), uSSS: x(new THREE.Color(0.03, 0.2, 0.17)), uCrest: x(new THREE.Vector4(0.5, 3, 1, 0)), uWind: x(new THREE.Vector4(1, 0, 10, 0)), uBrk: x(new THREE.Vector2(0.4, 0.1)), uHs: x(2), uShaftSz: x(sky.shadowSize), uPxAng: x(0.001), uFoamAmt: x(0.01), uCalm: x(1), uReflK: x(1),
     };
     for (const k of Object.keys(U)) u[k] = U[k];
     const N = sim.N;

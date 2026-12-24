@@ -25,7 +25,7 @@ export const SHADOW_GLSL = `
 uniform highp sampler2DShadow uShMap; uniform mat4 uShMat[4]; uniform vec4 uShTexel;
 float shTap(int c, vec3 q, float r){ vec2 o=vec2(float(c&1),float(c>>1))*.5; vec2 uv=clamp(q.xy*.5+.5,.002,.998)*.5+o; float s=0.; float px=r/4096.; 
   s+=texture(uShMap,vec3(uv+vec2(-.35,-.93)*px,q.z)); s+=texture(uShMap,vec3(uv+vec2(.93,-.35)*px,q.z)); s+=texture(uShMap,vec3(uv+vec2(.35,.93)*px,q.z)); s+=texture(uShMap,vec3(uv+vec2(-.93,.35)*px,q.z)); s+=texture(uShMap,vec3(uv,q.z)); return s*.2; }
-float sunShadow(vec3 wp, vec3 n){ for(int c=0;c<4;c++){ vec4 p=uShMat[c]*vec4(wp+n*uShTexel[c]*1.8+uSunDir*uShTexel[c]*1.2,1.); vec3 q=p.xyz; vec2 a=abs(q.xy); float m=max(a.x,a.y); if(m<.97){ float s=shTap(c,q,1.6); return c==3?mix(s,1.,smoothstep(.85,.97,m)):s; } } return 1.; }
+float sunShadow(vec3 wp, vec3 n){ float sb=1.5+2.8*(1.-max(dot(n,uSunDir),0.)); for(int c=0;c<4;c++){ vec4 p=uShMat[c]*vec4(wp+n*uShTexel[c]*sb+uSunDir*uShTexel[c]*1.2,1.); vec3 q=p.xyz; vec2 a=abs(q.xy); float m=max(a.x,a.y); if(m<.97){ float s=shTap(c,q,1.6); return c==3?mix(s,1.,smoothstep(.85,.97,m)):s; } } return 1.; }
 `;
 
 // Weathered metal/paint layers, evaluated in object space (metres)

@@ -15,7 +15,7 @@ export class Post {
     this.ao = [rt({ type: THREE.UnsignedByteType }), rt({ type: THREE.UnsignedByteType })]; this.bl = Array.from({ length: 6 }, () => rt()); this.ray = [rt(), rt()]; this.ldr = rt({ type: THREE.UnsignedByteType });
     const n = { value: null }; this.src = n; this.depth = { value: null };
     this.mAO = fs.mat(`${LIN} uniform sampler2D uD; uniform vec2 uRes; uniform vec4 uP; uniform float uRad;
-      vec3 vp(vec2 uv){ float z=linD(textureLod(uD,uv,0.).r); return vec3((uv*2.-1.)*uP.xy*z,z); }
+      vec3 vp(vec2 uv){ uv=(floor(uv*uRes)+.5)/uRes; float z=linD(textureLod(uD,uv,0.).r); return vec3((uv*2.-1.)*uP.xy*z,z); }
       void main(){ vec3 p=vp(vUv); if(p.z>2500.){ gl_FragColor=vec4(1.,1.,0.,1.); return; } vec2 px=1./uRes; vec3 a=vp(vUv+vec2(px.x,0.)),b=vp(vUv-vec2(px.x,0.)),c=vp(vUv+vec2(0.,px.y)),d=vp(vUv-vec2(0.,px.y)); vec3 dx=abs(a.z-p.z)<abs(b.z-p.z)?a-p:p-b, dy=abs(c.z-p.z)<abs(d.z-p.z)?c-p:p-d; vec3 n=normalize(cross(dy,dx)); if(n.z>0.) n=-n;
        float rad=clamp(p.z*.035,uRad*.35,uRad*3.); float rs=min(rad/(p.z*uP.y)*.5,.12); float nz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); float occ=0.; const int D=3,S=5; vec3 v=normalize(-p);
        for(int i=0;i<D;i++){ float an=(float(i)+nz)*3.14159/float(D); vec2 dir=vec2(cos(an)*uP.y/uP.x,sin(an)); for(int sd=0;sd<2;sd++){ vec2 dd=sd==0?dir:-dir; float hm=0.; for(int j=0;j<S;j++){ float t=(float(j)+fract(nz*7.+float(i)*.37)+.15)/float(S); t*=t; vec3 s=vp(vUv+dd*rs*t)-p; float l=length(s); float ct=dot(s,n)/max(l,1e-4); float fo=clamp(1.-l*l/(rad*rad),0.,1.); hm=max(hm,(ct-.06)*fo); } occ+=hm; } }

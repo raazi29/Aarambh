@@ -55,9 +55,9 @@ void main(){
   // ship-made foam: a web of thin white veins with open cells, clumped, over milky water
   float wl=clamp(fF.a,0.,1.); float wmilk=0.; if(wl>.004){ float cl=smoothstep(.28,.72,texture(uFoamTex,fw/97.).a*.6+texture(uFoamTex,fw/41.).a*.4); float wq=clamp(pow(wl,.45)*(.46+.86*cl),0.,1.);
     // the web is resampled coarser with distance so its cells never drop below a few pixels
-    float kl=max(0.,log2(sqrt(mj*mn)/.055+1e-4)-1.); float k0=floor(kl), kf=smoothstep(.25,.75,kl-k0); float s0=34.*exp2(k0*.8), s1=34.*exp2((k0+1.)*.8); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.2/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
+    float kl=max(0.,log2(sqrt(mj*mn)/.055+1e-4)-1.75); float k0=floor(kl), kf=smoothstep(.25,.75,kl-k0); float s0=34.*exp2(k0*.8), s1=34.*exp2((k0+1.)*.8); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.2/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
     float v0=max(textureGrad(uFoamTex,fw/s0+.13,dA/s0,dB/s0).r,textureGrad(uFoamTex,fw.yx/(s0*.42)+.61,dA.yx/(s0*.42),dB.yx/(s0*.42)).r*.88), v1=max(textureGrad(uFoamTex,fw/s1+.13,dA/s1,dB/s1).r,textureGrad(uFoamTex,fw.yx/(s1*.42)+.61,dA.yx/(s1*.42),dB.yx/(s1*.42)).r*.88); float vn=mix(v0,v1,kf);
-    float t0=mix(.94,.49,wq); float vf=smoothstep(t0,t0+.26,vn+(t3.g-.5)*.34*(1.-far)+(t2.g-.5)*.16); vf=min(1.,vf*(.70+.5*dense)); foam=max(foam,vf*smoothstep(0.,.05,wl)); wmilk=wq; }
+    float t0=mix(.96,.56,wq); float vf=smoothstep(t0,t0+.30,vn+(t3.g-.5)*.34*(1.-far)+(t2.g-.5)*.16); vf=min(1.,vf*(.70+.5*dense)); foam=max(foam,vf*smoothstep(0.,.05,wl)); wmilk=wq; }
   // white water thrown down around the bow by each burst: spreads outward, then thins to lace
   if(abs(sp.x)<62.&&sp.z<-30.){ float s0=-sp.z, hb0=s0>138.?0.:texture(uHullTex,vec2((s0+152.)/304.,.36)).r, dd=s0>138.?length(vec2(sp.x,s0-138.)):abs(sp.x)-hb0, bs=0.; for(int i=0;i<4;i++){ vec4 b=uBurstS[i]; if(b.y<.01||b.x<=0.) continue; float a=b.x, ra=mix(5.,46.*mix(.7,1.,b.w),1.-exp(-a*.55))*b.y; float al=smoothstep(-4.,6.,138.+4.-s0)*smoothstep(0.,1.,(s0-(70.-a*8.))/26.); float q=smoothstep(ra*1.15,ra*.35,dd+(dense-.5)*ra*.9)*al*smoothstep(.15,.9,a)*exp(-max(a-4.,0.)*.28); bs=max(bs,q*min(b.y,1.)); }
     float bf=smoothstep(.10,.72,bs*(.55+.9*dense+.35*t1.r)); foam=max(foam,bf); solid=max(solid,bf*.9); wmilk=max(wmilk,bs*.9); }

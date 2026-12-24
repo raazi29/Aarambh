@@ -101,7 +101,7 @@ export class Game {
   }
   async shotMode(n, pre) {
     const K = this.opt.kts === undefined ? null : +this.opt.kts; const S = (this.shot = K === null ? SHOTS[n] : { ...SHOTS[n], kts: K, over: { sunAz: SHOTS[n].over.sunAz, sunEl: SHOTS[n].over.sunEl }, burst: [], pitch: 0, roll: 0, heave: 0, disp: undefined }); const w = this.w, s = this.state; /* ?kts= keeps a shot's camera but gives it any wind, with the ship floating freely */ w.kts = w.target = S.kts; w.from = S.from; w.hour = S.hour; w.over = { ...S.over }; w.shelter = S.shelter ?? 1; w.compute(); this.depth = S.depth;
-    const T = pre ?? 12, dt = 0.25, long = this.opt.long === undefined ? 80 : +this.opt.long, U_ = S.sog * 0.5144, h = S.hdg * D2R; this.time = S.t0 - T; Object.assign(s, { psi: h, u: U_, rpm: S.rpm, rudder: S.rudder, bow: S.bow, stern: S.stern, pitch: S.pitch * D2R, roll: S.roll * D2R, heave: S.heave || 0, bowAmp: S.bowAmp ?? 0.16 * U_ * Math.min(1, U_ / 5) + Math.min(3, w.hs * 0.32) });
+    const T = pre ?? 12, dt = 0.25, long = this.opt.long === undefined ? 80 : +this.opt.long, U_ = S.sog * 0.5144, h = S.hdg * D2R; this.time = S.t0 - T; Object.assign(s, { psi: h, u: U_, rpm: S.rpm, rudder: S.rudder, bow: S.bow, stern: S.stern, pitch: S.pitch * D2R, roll: S.roll * D2R, heave: S.heave || 0, bowAmp: S.bowAmp ?? 0.27 * U_ * Math.min(1, U_ / 5) + Math.min(3, w.hs * 0.32) });
     if (this.traffic) this.traffic.shot(n, S);
     const n_ = Math.round(T / dt); this.wake.force = true;
     // lay the old wake quickly (no wave breaking), then run the last seconds in full detail

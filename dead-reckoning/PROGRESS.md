@@ -66,4 +66,17 @@ the two apart. Scores are never raised without a new screenshot.
 - Next: put the bow wave into the sea surface itself, widen the short-wave directions, stretch wake foam along
   the track, fix the hull's tiled highlight, dark container seams.
 
+### Round 2 (time-boxed to two hours)
+- Rebuilt with a different technique: foam. `tools/bakefoam.c` drifts 24 million specks on turbulent water and
+  `tools/packfoam.py` ranks the result into three ages of lace. The sea shader then covers exactly the fraction of
+  water the simulation asks for. This replaced a cell pattern that always looked like a net.
+- Worked: baked foam lace, tug wakes with rolled bow arms and a ribbed propeller fan, white bow roller, thinner spray
+  volume, glow round a low sun, funnel smoke, raised bridge, wider wings, darker consoles, warm grade set per scene.
+- Did not work: one warm grade for every sunrise shot (turned the wing and bridge views yellow, so it was split per
+  scene); a dense spray volume low on the hull (reads as a grey veil, now thinned below 17 m).
+- Found by the checks and fixed: phone buttons overlapped and some were under 30 px; the walking test had old deck
+  heights typed in and now reads them from the ship model; spray had a straight seam on the centre line.
+- Next: lighthouse and breakwater shapes, sharper hull and container textures, wider white water either side in shot 1,
+  fewer identical cranes, softer horizon in shot 5.
+
 <!-- LOG -->

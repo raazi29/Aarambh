@@ -83,7 +83,7 @@ void main(){
   float Fm=.02+.98*pow(1.-nv,5.*exp(-2.69*rough))/(1.+22.7*pow(rough,1.5)); /* crests seen edge-on hide behind each other: they never show the full mirror of the horizon */ float nearK=1.-smoothstep(500.,2600.,dist); Fm=Fm/(1.+nearK*uShelf*Fm);
   // ---- lighting
   vec3 sh2=vec3(vW.x,vW.y,vW.z); float cs=texture(uCShadow,(vW.xz-uCam.xz)/uShaftSz+.5).r; float ship=sunShadow(vW,vec3(0.,1.,0.)); vec3 sunC=uSunCol*cs*ship; vec3 L=uSunDir;
-  vec3 R=reflect(-V,Nr); R.y=abs(R.y)+.004+.16*nearK*uShelf*.6; R=normalize(R); float lodR=log2(1.+sig*uPanoLod*22.); vec3 refl=textureLod(uPano,dirToPano(R),clamp(lodR,0.,6.)).rgb+halo(R)*.6;
+  vec3 R=reflect(-V,Nr); R.y=abs(R.y)+.004+.16*nearK*uShelf*.6; R=normalize(R); float lodR=log2(1.+sig*uPanoLod*22.); vec3 refl=textureLod(uPano,dirToPano(R),clamp(lodR,0.,6.)).rgb+halo(R)*.5;
   // planar reflection of ship and port, smeared by the waves
   if(uReflOn>.5){ vec4 rp=uReflM*vec4(vW.x,min(vW.y,0.)*0.,vW.z,1.); vec2 ruv=rp.xy/rp.w*.5+.5; vec2 off=-(N.xz)*vec2(1.); vec3 vr=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; ruv.x+=vr.x*.42*uCalm; ruv.y+=-abs(vr.z)*.25*uCalm+vr.y*.3*uCalm; vec4 acc=vec4(0.); float st=(.012+sig*.16); for(int i=0;i<5;i++){ float k=(float(i)-1.2)*st; acc+=texture(uRefl,clamp(ruv+vec2(sin(float(i)*2.4)*st*.12,k),.001,.999)); } acc*=.2; float in_=smoothstep(0.,.04,ruv.y)*smoothstep(1.,.9,ruv.y); refl=mix(refl,acc.rgb/max(acc.a,.02),acc.a*in_*uReflOn); }
   // sun glitter, energy-conserving over resolved + unresolved slopes

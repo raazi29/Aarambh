@@ -44,7 +44,7 @@ export class Sky {
        for(int i=0;i<N;i++){ float f=(float(i)+1.)/float(N); float s1=L*f*f; float ds=s1-s0; float s=(s0+s1)*.5; s0=s1; float r=RE+2.; float h=sqrt(r*r+s*s+2.*r*s*d.y)-RE; vec3 up=normalize(vec3(0.,r,0.)+d*s); float mu=dot(up,uSun); vec3 dn=dens(max(h,0.)); vec3 e=ext(dn); vec3 st=sunT(max(h,0.),mu); 
          vec3 sc=BR*dn.x, sm=vec3(uMie)*dn.y; vec3 ms=mix(st,sunT(max(h,0.)+6000.,mu+.12),.55)*.105; vec3 In=(sc*pr+sm*pm)*st+(sc+sm)*ms*(1.+1.2*exp(-h/6000.)); vec3 Tr=exp(-e*ds); S+=T*In*(1.-Tr)/max(e,vec3(1e-9)); T*=Tr; }
        o=vec4(S*uSunE,1.); }`);
-    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec4 uHaze; uniform float uSeed,uCirrus,uShaft,uShSize; uniform vec2 uCamOff; uniform int uSteps; layout(location=0) out vec4 o;
+    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec4 uHaze; uniform float uGlow; uniform float uSeed,uCirrus,uShaft,uShSize; uniform vec2 uCamOff; uniform int uSteps; layout(location=0) out vec4 o;
       void main(){ vec3 d=panoToDir(vUv); float c=dot(d,uSun); vec3 gloom=mix(vec3(1.),mix(mix(vec3(.13,.145,.165),vec3(.30,.33,.37),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z); vec3 sky=texture(uLut,vUv).rgb*gloom; vec3 rnd=hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
        // high cirrus / altostratus veil
        float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; float ci=texture(uN2,cp/vec2(52000.,21000.)).r*.6+texture(uN2,cp/vec2(9000.,17000.)).r*.3+texture(uN2,cp/3900.).b*.1; ci=smoothstep(.62-uCirrus*.42,1.05-uCirrus*.2,ci)*uCirrus; vec3 cic=uSunC*(hg(c,.7)*1.6+.07)+uAmbT*.9; float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.75*cfade);
@@ -57,7 +57,7 @@ export class Sky {
          float e=de*.016; od=od*.0085; float b=exp(-od)*ph*.75+exp(-od*.35)*.42*mix(ph,.0796,.55)+exp(-od*.11)*.10*.0796; float pow_=1.-exp(-od*1.6-de*1.6); b*=mix(1.,pow_,.45);
          float skyV=exp(-min(de,1.4)*(1.-h)*uCloud.w*.0016)*.9+.1; vec3 amb=mix(uAmbB*.55,uAmbT,smoothstep(0.,1.,h))*skyV*.5+uAmbB*.10*(1.-h); vec3 S=uSunC*b*mix(vec3(1.),vec3(.80,.95,1.16),1.-exp(-od*.5))*12.566*.32+amb*vec3(.36,.44,.54)*mix(1.45,.85,clamp(od*.12,0.,1.));
          float ds=clamp(.42/e,base*.16,base); float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.02) break; last=ds; t+=ds; } }
-       float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z); float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)*(1.-T*.0)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.46+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z); vec3 col=sky*T+L; col=mix(col,dot(col,vec3(.24,.62,.14))*vec3(.94,.995,1.05),uHaze.w); float skyT=T*(1.-ci*.7);
+       float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z); float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)*(1.-T*.0)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.46+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z); vec3 col=sky*T+L; col=mix(col,dot(col,vec3(.24,.62,.14))*vec3(.94,.995,1.05),uHaze.w); { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-max(d.y,0.)*9.); float g=uGlow*(lowB*(.05+.95*pow(ca,9.))+.35*pow(max(c,0.),14.)); g=min(g,1.); col*=mix(mix(vec3(1.),vec3(.95,1.,1.08),uGlow),vec3(1.26,.985,.70),g); } float skyT=T*(1.-ci*.7);
        // crepuscular rays: single scattering in the haze below cloud base, shadowed by the cloud map
        if(uShaft>0.){ float tb=min(t0,22000.); float ds=tb/20.; float t=ds*rnd.y; float acc=0.,tr=1.; for(int i=0;i<20;i++){ vec3 p=d*t; vec2 g=p.xz-uSun.xz/max(uSun.y,.06)*p.y; vec2 gu=abs(g/uShSize); float sh=mix(textureLod(uShadow,g/uShSize+.5,1.).r,1.-min(uCloud.x,1.)*.92,smoothstep(.36,.48,max(gu.x,gu.y))); float k=uShaft*3.2e-5*exp(-p.y/1400.); acc+=tr*k*ds*sh; tr*=exp(-k*ds*.6); t+=ds; } float pm=mix(hg(c,.68),hg(c,.1),.4); col+=uSunC*acc*pm*5.*mix(1.,.25+.75*smoothstep(0.,.07,d.y),uHaze.z); }
        o=vec4(min(col,vec3(400.)),skyT); }`);
@@ -94,7 +94,7 @@ export class Sky {
     const u = this.uniforms(w, cam); const nStrip = full ? 1 : this.q.panoStrips;
     if (full || this.strip === 0) {
       const t = this.sunT(w.cbase + w.cthick * 0.5, w.sunDir.y, w.mie), g = this.sunT(20, w.sunDir.y, w.mie);
-      this.sunC.setRGB(...t).multiplyScalar(w.sunE); this.sunGround.setRGB(...g).multiplyScalar(w.sunE);
+      { const g = w.glow; t[0] *= 1 + 0.12 * g; t[1] *= 1 - 0.05 * g; t[2] *= 1 - 0.3 * g; } this.sunC.setRGB(...t).multiplyScalar(w.sunE); this.sunGround.setRGB(...g).multiplyScalar(w.sunE);
       gp.run(this.pLut, [this.lut], [0, 0, 256, 128], u);
       const S = this.q.cloudShadow; gp.run(this.pShadow, [this.shadow], [0, 0, S, S], u); gp.mips(this.shadow);
       if (!this.ambT) { this.ambT = new THREE.Vector3(); this.ambB = new THREE.Vector3(); }
@@ -102,7 +102,7 @@ export class Sky {
     }
     if (skip) return; const passes = full || 1;
     for (let i = 0; i < passes; i++) {
-      const uu = { ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps };
+      const uu = { ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uGlow: w.glow, uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps };
       const gl = gp.gl; const sw = this.W / nStrip;
       if (nStrip > 1) { gl.enable(gl.SCISSOR_TEST); gl.scissor(this.strip * sw, 0, sw, this.H); }
       gp.run(this.pPano, [this.pano], [0, 0, this.W, this.H], uu, this.fresh ? 0 : full ? 1 / (i + 1) : 0.35);

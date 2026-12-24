@@ -63,7 +63,7 @@ export function makeHull(q) {
     // chocks at the bow
     if(q.y>17.4&&s>108.&&!inner){ float h2=1e3; for(int i=0;i<7;i++){ float cs=110.5+float(i)*5.4+(i>3?-1.2:0.); h2=min(h2,box2(vec2(s-cs,q.y-18.75-smoothstep(130.,150.,s)*.7),vec2(.75,.42),.2)); } c=mix(c,vec3(.16,.055,.03)*(.6+.6*g2.b),smoothstep(.22,.16,h2)); c=mix(c,vec3(.012),smoothstep(.02,-.02,h2)); }
     if(inner){ c=vec3(.205,.052,.036)*(.7+.5*g2.b); c=mix(c,rc,smoothstep(.75,1.,g1.r*.6+g2.r*.5)*.7); }
-    roughnessFactor=mix(.40,.62,isRed)+(g2.b-.5)*.22+ru*.35-wetL*.28; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
+    roughnessFactor=mix(.50,.66,isRed)+(g2.b-.5)*.22+ru*.35-wetL*.28; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
     // plate distortion between frames
     { float fr=sin(u*3.14159/3.1); float w1=texture(uNoise,vec2(u*.021,q.y*.05)).r, w2=tri(uGrunge,q,an,.12).a; hgtH=(w1*.055+w2*.020+fr*fr*.004-seam*.006)*(inner?0.:1.); }`,
     normal: `{ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(hgtH), hy=dFdy(hgtH); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); vec3 gd=sign(det)*(hx*r1+hy*r2); float fw=length(fwidth(vLP.yz)); normal=normalize(abs(det)*normal-gd*smoothstep(1.2,.1,fw)); }`,

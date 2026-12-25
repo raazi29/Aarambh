@@ -63,7 +63,7 @@ export class Sky {
       const vec3 LW=vec3(.24,.62,.14); const float SIG=.017;
       void main(){ vec3 d=panoToDir(vUv); float c=dot(d,uSun); float up=max(d.y,0.);
        vec3 gloom=mix(vec3(1.),mix(mix(mix(vec3(.46,.50,.55),vec3(.13,.145,.165),uStormy),mix(vec3(.50,.54,.59),vec3(.30,.33,.37),uStormy),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z);
-       vec3 sky=texture(uLut,vUv).rgb*gloom*mix(vec3(1.),vec3(.80,.97,1.20),(1.-uHaze.z)*smoothstep(.03,.28,d.y)*smoothstep(.75,-.1,c)); vec3 rnd=.2+.6*hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
+       vec3 sky=texture(uLut,vUv).rgb*gloom*mix(vec3(1.),vec3(.80,.97,1.20),(1.-uHaze.z)*smoothstep(.03,.22,d.y)*smoothstep(.985,.60,c)); vec3 rnd=.2+.6*hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
        // high cirrus and altostratus veil
        float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; vec2 cw=(textureLod(uN2,cp/31000.,0.).rg-.5)*5200.; float ci=texture(uN2,(cp+cw)/vec2(52000.,21000.)).r*.6+texture(uN2,(cp+cw)/vec2(9000.,17000.)).r*.3+texture(uN2,(cp+cw*.4)/3900.).b*.1;
        ci=smoothstep(.60-uCirrus*.42,.86-uCirrus*.2,ci)*uCirrus; float toS=pow(max(c*.5+.5,0.),16.); vec3 sunV=mix(dot(uSunC,LW)*vec3(.80,.95,1.16),uSunC,toS); vec3 cic=sunV*(hg(c,.7)*1.4+.15)+uAmbT*.8; /* ice cloud only takes the colour of the sun close to it */ float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.95*cfade);

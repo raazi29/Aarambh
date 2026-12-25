@@ -65,12 +65,12 @@ void main(){
   float q=1.-(1.-qF)*(1.-qL)*(1.-qW)*(1.-qB*.92); q=min(q,.97); float foam=0., thick=0., fine=.5, wmilk=1.-(1.-qW)*(1.-qB*.9)*(1.-qF*.35);
   float qS=streak*.62;
   if(q>.012||qS>.01){ vec2 fp=fw+(texture(uNoise,fw/117.).rg-.5)*10.+(texture(uNoise,fw/39.+.3).rg-.5)*3.4;
-    float ft=sqrt(mj*mn), kl=max(0.,log2(ft/.27+1e-4)), k0=floor(kl), kf=smoothstep(.3,.7,kl-k0), s0=24.*exp2(k0*.75), s1=24.*exp2((k0+1.)*.75); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.6/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
+    float ft=sqrt(mj*mn), kl=max(0.,log2(ft/.27+1e-4)), k0=floor(kl), kf=smoothstep(.3,.7,kl-k0), s0=19.*exp2(k0*.75), s1=19.*exp2((k0+1.)*.75); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.6/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
     #define LC(p,a,b,z) textureGrad(uLace,(p)/(z),(a)/(z),(b)/(z)).rgb
     #define RT(v) vec2((v).x*.8-(v).y*.6,(v).x*.6+(v).y*.8)
     vec2 fR=RT(fp)+7.7, aR=RT(dA), bR=RT(dB); float mk=smoothstep(.42,.58,texture(uNoise,fw/71.+.5).g);
     vec3 g0=mix(LC(fp,dA,dB,s0),LC(fR,aR,bR,s0*1.37),mk), g1=mix(LC(fp,dA,dB,s1),LC(fR,aR,bR,s1*1.37),mk), h0=LC(fR.yx,aR.yx,bR.yx,s0*.31), h1=LC(fR.yx,aR.yx,bR.yx,s1*.31);
-    vec3 big=mix(g0,g1,kf), fin=mix(h0,h1,kf); float D=clamp(age(big,q)+(age(fin,q)-.5)*.16,0.,1.); float ls=mix(s0,s1,kf); float wd=clamp(.13+ft*16./ls,.13,1.);
+    vec3 big=mix(g0,g1,kf), fin=mix(h0,h1,kf); float nr_=1.-smoothstep(.05,.20,ft); float D=age(big,q)+(age(fin,q)-.5)*mix(.16,.30,nr_); if(nr_>.01) D+=(LC(fp.yx,dA.yx,dB.yx,2.1).r-.5)*.30*nr_*smoothstep(.02,.25,q); D=clamp(D,0.,1.); /* bubbles ravel the edges up close */ float ls=mix(s0,s1,kf); float wd=clamp(.13+ft*16./ls,.13,1.);
     foam=cover(D,q,wd); thick=smoothstep(0.,.55,D-1.+q); fine=mix(age(fin,.5),.5,far*.7); foam*=mix(.80,1.,max(thick,far*.6))*mix(1.,.88,far);
     if(qS>.01){ vec2 wp=vec2(wuv.x/21.,wuv.y/126.); vec2 wa=vec2(dot(gX,vec2(-wdir.y,wdir.x))/21.,dot(gX,wdir)/126.), wb=vec2(dot(gY,vec2(-wdir.y,wdir.x))/21.,dot(gY,wdir)/126.); float Ds=textureGrad(uLace,wp,wa,wb).g; float cs_=cover(Ds,qS,clamp(.2+ft*26./60.,.2,1.)); foam=max(foam,cs_*.8); }
   }
@@ -92,7 +92,7 @@ void main(){
   vec3 E=shIrr(vec3(0.,1.,0.)); vec3 Es=E+sunC*max(L.y,.05)*.9; vec3 body=uBody*Es*.3183;
   float crest=smoothstep(uCrest.x,uCrest.y,vH); float thin=clamp(1.-ev,0.,1.); float back=pow(max(dot(normalize(vec3(L.x,.0,L.z)),-V)*.5+.5,0.),3.); float facing=pow(clamp(dot(N,V),0.,1.),1.2); float slopeT=clamp(length(slope)*1.6,0.,1.);
   vec3 sss=uSSS*(E*.55*(.35+.65*slopeT)+sunC*(.25+1.6*back))*.3183*(crest*(.25+.9*thin)+.35*thin*crest+.10*clamp(vH/uHs+.4,0.,1.))*facing*uCrest.z; body+=sss;
-  float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); bub=max(max(bub*.85,wmilk*.72),smoothstep(.06,.75,wl)*.80*min(uWakeK,1.)); body*=mix(vec3(1.),vec3(.82,1.08,1.06),1.-smoothstep(2.,4.,uHs)); body=mix(body,uBub*vec3(.98,1.20,1.16)*Es*.3183,bub*.86);
+  float bub=clamp(fF.b,0.,1.); bub*=.35+.65*smoothstep(.2,.7,t1.a*.6+texture(uFoamTex,fw/47.).a*.5); bub=max(max(bub*.85,wmilk*.72),smoothstep(.06,.75,wl)*.80*min(uWakeK,1.)); body*=mix(vec3(1.),vec3(.82,1.08,1.06),1.-smoothstep(2.,4.,uHs)); body=mix(body,uBub*vec3(1.08,1.12,1.04)*Es*.3183,bub*.80);
   // see the hull through the thin skin of water
   vec2 suv=gl_FragCoord.xy/uRes; vec2 rfo=(viewMatrix*vec4(N.x,0.,N.z,0.)).xy*.03; float zf=1./gl_FragCoord.w; float zs=linD(texture(uDepth,suv+rfo).r); if(zs<zf){ rfo=vec2(0.); zs=linD(texture(uDepth,suv).r); } float th=max(0.,(zs-zf))*dist/zf; vec3 tr3=exp(-th*vec3(.62,.30,.30)); if(th<14.) body=mix(body,texture(uScene,suv+rfo).rgb*.9,tr3*(1.-bub*.8));
   refl=mix(refl,vec3(dot(refl,vec3(.25,.6,.15)))*vec3(.94,1.01,.98),.55); float big_=smoothstep(1.8,7.,uHs)*.66; float hv=clamp(vH/max(uHs,.5)+.5+slope.x*0.,0.,1.); float tro=mix(1.,mix(.42,1.38,hv*hv*(3.-2.*hv)),big_); /* deep troughs see less sky */ body*=tro; refl*=tro; /* roll the glitter off so a low sun lays a golden track, not a white slab */ spec/=1.+dot(spec,vec3(.25,.6,.15))/(.8*dot(E,vec3(.25,.6,.15))+1e-4); vec3 col=body*(1.-Fm)+refl*Fm*mix(uReflK*.70,min(1.,uReflK*1.55),smoothstep(60.,1700.,dist))+spec*(1.-foam*.9);

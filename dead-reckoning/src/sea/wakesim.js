@@ -36,7 +36,7 @@ export class WakeSim {
           float in_=smoothstep(.3,-.6,e)*smoothstep(-.8,.1,an-hs)*smoothstep(-1.,4.,xs)*exp(-max(xs-20.,0.)/30.)*k; float sk=smoothstep(.36,.66,na*.55+nb*.45); E=max(E,in_*(.12+.62*sk)); B=max(B,in_*.75); Lc=max(Lc,in_*(.35+.6*nb)); H+=in_*((nb-.5)*.9+(na-.5)*.9);
           float ap=smoothstep(7.+xs*.25,.0,e)*smoothstep(3.,14.,xs)*exp(-max(xs-20.,0.)/60.)*k; Lc=max(Lc,ap*.55*nb*1.3);
           float xa=-a.x+3.-s; if(xa>0.){ float wa=a.y*.85+xa*.20, q=n/wa, aq=abs(q); float r1=texture(uNoise,vec2(run/160.+.1,q*.62+c.y)).r, r2=texture(uNoise,vec2(run/80.+.6,q*1.5+c.y)).g, r3=texture(uNoise,vec2(run/40.,q*3.1)).r; float env=smoothstep(1.25,.75,aq)*smoothstep(0.,4.,xa)*clamp(b.w*1.5+k*.5,0.,1.2); float rib=smoothstep(.36,.64,r1*.5+r2*.5);
-            float fall=exp(-xa/(12.+4.6*U)); E=max(E,env*fall*(.22+.80*rib)); B=max(B,env*exp(-xa/60.)*(.6+.5*rib)); Lc=max(Lc,env*exp(-xa/(34.+11.*U))*(.22+.85*smoothstep(.38,.62,r2*.5+r3*.5))); H+=env*exp(-xa/34.)*((r1-.5)*2.2+(r2-.5)*1.9+(r3-.5)*1.0); }
+            float fall=exp(-xa/(12.+4.6*U)); E=max(E,env*fall*(.10+.92*smoothstep(.30,.95,rib*.75+(r3-.38)*.9))); B=max(B,env*exp(-xa/60.)*(.6+.5*rib)); Lc=max(Lc,env*exp(-xa/(34.+11.*U))*(.22+.85*smoothstep(.38,.62,r2*.5+r3*.5))); H+=env*exp(-xa/34.)*((r1-.5)*2.2+(r2-.5)*1.9+(r3-.5)*1.0); }
           continue; }
         float hb=hbreadth(i,clamp(s,-a.x+.5,a.x)); float an=abs(n); float big=a.x/150.; float k=clamp(U/6.5,0.,1.4); k*=k;
         // --- breaking bow wave peeling off the stem

@@ -97,8 +97,8 @@ function louver(b, x, y, z, w, h, ry, c = 0xb9a67e) { b.push(x, y, z, ry); b.box
 function superstructure(b) {
   // main block with a recessed base
   b.bb(-HX, DECK + 2.1, Zf, HX, BR - 0.35, Za, 'white', WHT, { solid: false }); b.bb(-HX, DECK, Zf, 7.98, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(8.92, DECK, Zf, HX, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(7.98, DECK, Zf, 8.92, DECK + 2.1, 74, 'white', WHT, { solid: false }); b.quad([7.98, DECK + 2.1, 74], [8.92, DECK + 2.1, 74], [8.92, DECK + 2.1, Za], [7.98, DECK + 2.1, Za], 'white', WHT); b.bb(7.98, DECK, 74, 8.92, DECK + 0.03, Za, 'deck', DGRN); // walls are re-registered for collision with the stairwell left open
-  for (const y of [1, 2, 3, 4, 5, 6]) { b.box(0, LV(y), Zf - 0.03, 2 * HX + 0.05, 0.05, 0.05, 'white', 0xc4c7c4); for (const sd of [-1, 1]) b.box(sd * (HX + 0.03), LV(y), (Zf + Za) / 2, 0.05, 0.05, Za - Zf, 'white', 0xc4c7c4); }
-  for (let k = 1; k < 7; k++) { windowRow(b, -HX + 1, HX - 1, LV(k) + 1.75, Zf, k === 6 ? 8 : 6, -1); for (const sd of [-1, 1]) sideWindows(b, Zf + 1.2, Za - 1.2, LV(k) + 1.75, sd * HX, 3, sd); }
+  for (const y of [1, 2, 3, 4, 5, 6]) { b.box(0, LV(y), Zf - 0.07, 2 * HX + 0.28, 0.13, 0.14, 'white', 0xc9cac5); b.box(0, LV(y) - 0.085, Zf - 0.05, 2 * HX + 0.2, 0.04, 0.1, 'black', 0x6a6c6a); for (const sd of [-1, 1]) b.box(sd * (HX + 0.07), LV(y), (Zf + Za) / 2, 0.14, 0.13, Za - Zf, 'white', 0xc9cac5); }
+  for (let k = 1; k < 7; k++) { windowRow(b, -HX + 1, HX - 1, LV(k) + 1.75, Zf, k === 6 ? 10 : 8, -1); for (const sd of [-1, 1]) sideWindows(b, Zf + 1.0, Za - 0.8, LV(k) + 1.75, sd * HX, 5, sd); }
   // bridge deck slab, wings with triangular brackets
   b.bb(-HX - 0.4, BR - 0.35, Zf - 2.4, HX + 0.4, BR, Za + 0.2, 'white', WHT, { solid: true }); b.bb(-HX - 0.35, BR, Zf - 2.35, HX + 0.35, BR + 0.02, Za + 0.15, 'deck', DGRN);
   const wz0 = Zf - 2.4, wz1 = Zf + 3.2, W = 18.3 + WX;
@@ -108,6 +108,14 @@ function superstructure(b) {
     for (const z of [wz0 + 0.5, wz1 - 0.9]) { b.quad([HX, BR - 4.6, z], [HX, BR - 0.4, z], [W - 0.4, BR - 0.4, z], [W - 0.4, BR - 1.0, z], 'white', WHT); b.quad([HX, BR - 4.6, z + 0.4], [W - 0.4, BR - 1.0, z + 0.4], [W - 0.4, BR - 0.4, z + 0.4], [HX, BR - 0.4, z + 0.4], 'white', WHT); b.quad([HX, BR - 4.6, z], [W - 0.4, BR - 1.0, z], [W - 0.4, BR - 1.0, z + 0.4], [HX, BR - 4.6, z + 0.4], 'white', WHT); }
     b.rail([[W, BR, wz1 - 0.05], [HX + 0.35, BR, wz1 - 0.05], [HX + 0.35, BR, Za + 0.1]], { h: 1.12 }); b.torus(W + 0.02, BR + 0.6, wz1 - 0.42, 0.27, 0.06, 'plastic', 0xe0521c, { ry: Math.PI / 2 }); b.pop();
   }
+}
+// open side galleries with rails and outside ladders, above head height over the side passage
+function galleries(b) {
+  const z0 = Zf + 4.6, z1 = Za - 0.05, X = HX + 1.3; for (const sd of [-1, 1]) { b.push(0, 0, 0, 0, 0, 0, new THREE.Vector3(sd, 1, 1));
+    for (let k = 2; k < 7; k++) { const y = LV(k); b.bb(HX, y - 0.14, z0, X, y, z1, 'white', WHT, { solid: false }); b.bb(HX, y, z0 + 0.04, X - 0.04, y + 0.015, z1 - 0.04, 'deck', DGRN, { solid: false }); b.bb(X - 0.02, y - 0.2, z0, X + 0.04, y + 0.06, z1, 'white', 0xc9cac5, { solid: false }); b.rail([[HX + 0.05, y, z0 + 0.05], [X - 0.03, y, z0 + 0.05], [X - 0.03, y, z1 - 0.05], [HX + 0.05, y, z1 - 0.05]], { h: 1.08, sp: 1.5, solid: false });
+      for (const z of [z0 + 0.4, (z0 + z1) / 2, z1 - 0.5]) b.bar(HX, y - 1.1, z, X - 0.1, y - 0.14, z, 0.05, 'white', WHT, 5); bulkhead(b, HX + 0.12, y + 2.5, z0 + 1.0); bulkhead(b, HX + 0.12, y + 2.5, z1 - 1.0); b.box(HX + 0.1, y + 0.9, k % 2 ? z1 - 0.7 : z0 + 0.7, 0.2, 0.6, 0.46, 'paint', 0xb02418);
+      if (k < 6) { const a = k % 2 ? z0 + 1.6 : z1 - 1.6, e = k % 2 ? z0 + 6.4 : z1 - 6.4, H = LV(k + 1) - y; for (const dx of [0.42, 1.12]) { b.bar(HX + dx, y + 0.02, a, HX + dx, y + H, e, 0.075, 'white', 0xd9d8d0, 4); b.bar(HX + dx, y + 1.0, a, HX + dx, y + H + 1.0, e, 0.024, 'white', WHT, 5); for (let i = 0; i <= 4; i++) { const t = i / 4; b.bar(HX + dx, y + H * t, a + (e - a) * t, HX + dx, y + H * t + 1.0, a + (e - a) * t, 0.02, 'white', WHT, 5); } } for (let i = 1; i < 14; i++) b.box(HX + 0.77, y + (H * i) / 14, a + ((e - a) * i) / 14, 0.68, 0.035, 0.24, 'galv', 0x777c7b, { solid: false }); } }
+    b.pop(); }
 }
 // aft balconies with switchback stairs, both sides of the funnel casing
 function balconies(b) {
@@ -235,7 +243,7 @@ function sternGear(b) { b.push(0, DECK, 0); winch(b, -11, 147.0, 0, 0.8); winch(
 function rudder(b) { b.box(0, -5.0, 147.2, 0.9, 11.2, 5.4, 'paint', 0x7c3527, { bev: 0.4 }); b.cyl(0, 0.4, 146.4, 0.5, 0.6, 2.4, 14, 'paint', 0x7c3527); b.box(0, -6.4, 138, 1.6, 4, 9, 'paint', 0x7c3527, { bev: 0.7 }); b.cyl(0, -7.2, 142.2, 0.5, 0.95, 2.2, 16, 'brass', 0xa88440, { rx: Math.PI / 2 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; b.push(0, -7.2, 142.4, 0, 0, a); b.box(0, 2.3, 0, 1.6, 3.9, 0.12, 'brass', 0xa88440, { ry: 0.55, bev: 0.05 }); b.pop(); } }
 
 export function outfit(b, bi) {
-  decks(b); sideRails(b); hatches(b); foredeck(b); superstructure(b); balconies(b); funnel(b); boats(b); const glazed = wheelhouse(b, bi); island(b); wings(b); sternGear(b); rudder(b);
+  decks(b); sideRails(b); hatches(b); foredeck(b); superstructure(b); galleries(b); balconies(b); funnel(b); boats(b); const glazed = wheelhouse(b, bi); island(b); wings(b); sternGear(b); rudder(b);
   // superstructure walls for walking: leave door openings into the stairwell on every level
   for (let k = 0; k < 7; k++) { const y0 = LV(k), y1 = LV(k + 1) - 0.4; const h = y1 - y0, yc = y0 + h / 2; b.collide(0, yc, Zf, 2 * HX, h, 0.2); for (const sd of [-1, 1]) b.collide(sd * HX, yc, (Zf + Za) / 2, 0.2, h, Za - Zf); }
   return glazed;

@@ -109,4 +109,19 @@ before the time limit, and the jump figures were not saved, so those clips were 
 - Next: lighthouse and breakwater shapes, sharper hull and container textures, wider white water either side in shot 1,
   fewer identical cranes, softer horizon in shot 5.
 
+### Round 3 (time-boxed to two and a half hours)
+- Three systems were rebuilt side by side and then merged: water, sky and light, port and ship materials. The
+  interface was redone at the same time against crops of the images.
+- Water: filled V-shaped wake arms with a stern race, one wide bow burst joined to a breaking crest, foam that ends in a
+  torn edge, no more black holes or glare patches in rough water, a broken sun path in place of a solid column.
+- Sky: soft flat-based cloud sheets in place of ribbed lumps, storm layers with relief, exposure, contrast and haze set
+  for each scene, and no seam when the camera cuts.
+- Ship and port: near-black navy hull with thin rust, matt sun-faded containers, lit mooring deck, dark neutral consoles,
+  container yards with lanes and sheds, anchored ships, stone pier with rocks.
+- Interface: compact panels, chart colours per view, a real docking plan in the wing view, tabbed docks on the bridge.
+- Storm: greyer water and foam from force 9 up.
+- Fixed: walkers could fall overboard beside the forecastle stairs (27 falls in 200 walks before, none in 300 after).
+- Did not work: a saturated blue tint on hull reflections (made the hull look like plastic); strong fill light in the
+  sunrise chase view (lit the port as if from the front).
+
 <!-- LOG -->

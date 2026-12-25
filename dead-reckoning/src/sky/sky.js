@@ -16,7 +16,7 @@ uniform sampler3D uN3; uniform sampler2D uN2; uniform vec4 uCloud; // coverage, 
 uniform vec3 uCloudOff; uniform float uCSoft; uniform vec4 uCloud2; // detail erosion, scale, storm roll, type
 float rmp(float x,float a,float b,float c,float d){ return c+(clamp(x,min(a,b),max(a,b))-a)/(b-a)*(d-c); }
 vec4 n3(vec3 u,float lod){ float R=float(textureSize(uN3,0).x); u=u*R+.5; vec3 i=floor(u), f=u-i; u=(i+f*f*f*(f*(f*6.-15.)+10.)-.5)/R; return textureLod(uN3,u,lod); } // quintic weights hide the texel lattice
-uniform vec2 uCamOff; const float WD=15000.;
+uniform vec2 uCamOff; const float WD=4200.;
 // p is camera relative. Distant cloud is drawn from a compressed domain, so masses keep their size towards the horizon instead of shrinking into rows of dots
 vec3 warpD(vec3 p){ float r=length(p.xz); return vec3(p.xz*(WD*log(1.+r/WD)/max(r,1.))+uCamOff,p.y).xzy; }
 // Stratocumulus: wide, connected, flat-based sheets. A 2D weather map sets how thick the sheet is, smooth 3D noise lumps its edge, and the density ramps up
@@ -27,9 +27,9 @@ float cloudD(vec3 p,float h,float lod,int mode){
   if(h<=0.||h>=1.) return 0.;
   float r=length(p.xz), k=WD*log(1.+r/WD)/max(r,1.); vec2 g=p.xz*k+uCamOff+uCloudOff.xz; float sc=uCloud2.y, y=h*uCloud.w*k;
   float c=uCloud.x-.5+(textureLod(uN2,g/(43000.*sc),0.).r-.5)*1.15+(textureLod(uN2,g.yx/(vec2(15000.,17500.)*sc)+.37,0.).r-.5)*.80+(textureLod(uN2,g/(6100.*sc)+.11,0.).r-.5)*.36; c=min(c*1.9,1.3); gP=c; if(c<=0.) return 0.;
-  vec4 n=n3(vec3(g.x,y*1.5+uCloudOff.y,g.y)/(3300.*sc),0.);
+  vec4 n=n3(vec3(g.x,y*1.15+uCloudOff.y,g.y)/(3000.*sc),0.);
   float er=(1.-n.y)*.62+(1.-n.x)*.38;
-  if(mode==2){ float N=float(textureSize(uN3,0).x); vec4 e=textureLod(uN3,vec3(g.x,y*1.5+uCloudOff.y,g.y)/(1050.*sc)+.3,max(log2(max(lod*k,1.)*N/1050.),0.)); er+=((1.-e.y)*.6+(1.-e.z)*.4-.45)*.55; }
+  if(mode==2){ float N=float(textureSize(uN3,0).x); vec3 u=vec3(g.x,y*1.15+uCloudOff.y,g.y); vec4 e=textureLod(uN3,u/(1150.*sc)+.3,max(log2(max(lod*k,1.)*N/1150.),0.)), e2=textureLod(uN3,u/430.+.6,max(log2(max(lod*k,1.)*N/430.),0.)); float el=atan(p.y,r); vec4 a=textureLod(uN3,vec3(atan(p.z,p.x)*1.9098593,el*3.6,log(r+500.)*.45),0.); /* puffs of even size in the view, so low cloud keeps lumps where the world noise is squeezed into streaks */ float av=smoothstep(1.1,.6,el); er+=((1.-e.y)*.55+(1.-e.z)*.45-.45)*mix(.95,.45,av)+((1.-e2.y)-.45)*mix(.36,.12,av)+((1.-a.y)*.45+(1.-a.z)*.35+(1.-a.w)*.20-.45)*1.05*av; }
   float f=c-er*uCloud2.x*1.7+.16; gP=f; f=min(f,1.)-h*h*.9-(1.-h)*(1.-h)*.10;
   return smoothstep(0.,mix(.22,.75,uCSoft),f)*smoothstep(0.,.16,h-.10*er)*uCloud.y; }
 `;
@@ -59,11 +59,11 @@ export class Sky {
        for(int i=0;i<N;i++){ float f=(float(i)+1.)/float(N); float s1=L*f*f; float ds=s1-s0; float s=(s0+s1)*.5; s0=s1; float r=RE+2.; float h=sqrt(r*r+s*s+2.*r*s*d.y)-RE; vec3 up=normalize(vec3(0.,r,0.)+d*s); float mu=dot(up,uSun); vec3 dn=dens(max(h,0.)); vec3 e=ext(dn); vec3 st=sunT(max(h,0.),mu); 
          vec3 sc=BR*dn.x, sm=vec3(uMie)*dn.y; vec3 ms=mix(st,sunT(max(h,0.)+6000.,mu+.12),.55)*.105; vec3 In=(sc*pr+sm*pm)*st+(sc+sm)*ms*(1.+1.2*exp(-h/6000.)); vec3 Tr=exp(-e*ds); S+=T*In*(1.-Tr)/max(e,vec3(1e-9)); T*=Tr; }
        o=vec4(S*uSunE,1.); }`);
-    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec2 uCon; uniform vec4 uHaze; uniform float uGlow,uMood; uniform float uSeed,uCirrus,uShaft,uShSize; uniform int uSteps; layout(location=0) out vec4 o;
+    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec2 uCon; uniform vec4 uHaze; uniform float uGlow,uMood,uStormy; uniform float uSeed,uCirrus,uShaft,uShSize; uniform int uSteps; layout(location=0) out vec4 o;
       const vec3 LW=vec3(.24,.62,.14); const float SIG=.017;
       void main(){ vec3 d=panoToDir(vUv); float c=dot(d,uSun); float up=max(d.y,0.);
-       vec3 gloom=mix(vec3(1.),mix(mix(vec3(.13,.145,.165),vec3(.30,.33,.37),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z);
-       vec3 sky=texture(uLut,vUv).rgb*gloom; vec3 rnd=hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
+       vec3 gloom=mix(vec3(1.),mix(mix(mix(vec3(.46,.50,.55),vec3(.13,.145,.165),uStormy),mix(vec3(.50,.54,.59),vec3(.30,.33,.37),uStormy),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z);
+       vec3 sky=texture(uLut,vUv).rgb*gloom*mix(vec3(1.),vec3(.80,.97,1.20),(1.-uHaze.z)*smoothstep(.03,.28,d.y)*smoothstep(.75,-.1,c)); vec3 rnd=.2+.6*hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
        // high cirrus and altostratus veil
        float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; vec2 cw=(textureLod(uN2,cp/31000.,0.).rg-.5)*5200.; float ci=texture(uN2,(cp+cw)/vec2(52000.,21000.)).r*.6+texture(uN2,(cp+cw)/vec2(9000.,17000.)).r*.3+texture(uN2,(cp+cw*.4)/3900.).b*.1;
        ci=smoothstep(.60-uCirrus*.42,.86-uCirrus*.2,ci)*uCirrus; float toS=pow(max(c*.5+.5,0.),16.); vec3 sunV=mix(dot(uSunC,LW)*vec3(.80,.95,1.16),uSunC,toS); vec3 cic=sunV*(hg(c,.7)*1.4+.15)+uAmbT*.8; /* ice cloud only takes the colour of the sun close to it */ float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.95*cfade);
@@ -74,10 +74,10 @@ export class Sky {
        float p0=mix(hg(c,.80),hg(c,-.22),.32), p1=mix(hg(c,.45),.0796,.35), p2=mix(hg(c,.18),.0796,.6);
        if(t0<90000.){ float tm=min(t1,t0+18000.), N=float(uSteps), ds=(tm-t0)/N, t=t0+ds*rnd.x; float sl=min(uCloud.w*1.5/max(uSun.y,.1),3600.)/26.;
         for(int i=0;i<uSteps;i++,t+=ds){ vec3 p=d*t; float alt=length(vec3(p.x,p.y+RE,p.z))-RE, h=(alt-uCloud.z)/uCloud.w; vec3 wp=vec3(p.x,alt,p.z); float de=cloudD(wp,h,ds*.5,2); if(de<=.001) continue; float th=max(gP,0.);
-         float Tc=exp(-th*uCloud.w*uCloud.y*.0105*(1.-.75*h)), od=0.,ls=sl*(.8+.4*rnd.z); vec3 lp=wp; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; float lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,30.,1)*ls; ls*=1.8; } od*=SIG;
+         float Tc=exp(-th*uCloud.w*uCloud.y*.0105*(1.-.75*h)), od=0.,ls=sl*(.9+.2*rnd.z); vec3 lp=wp; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; float lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,30.,1)*ls; ls*=1.8; } od*=SIG;
          // three scattering orders: the first makes the bright edge, the others carry light into the body
          float b0=p0*exp(-od), b1=.50*p1*exp(-od*.30)+.40*p2*exp(-od*.10), e=de*SIG;
-         vec3 amb=uAmbT*(.12+.60*Tc)+uAmbB*.10+sunV*.075*Tc; // sky light soaks through thin sheet, so thickness draws the grey belly
+         vec3 amb=uAmbT*(.16+.58*Tc)+uAmbB*.10+sunV*.075*Tc; // sky light soaks through thin sheet, so thickness draws the grey belly
          vec3 S=(mix(sunV,uSunC,.45)*b0*(1.-.65*uHaze.z)+mix(sunV,uSunC,.25)*b1)*12.566*.36+amb*vec3(.62,.68,.84);
          float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.012) break; } }
        // aerial perspective
@@ -129,7 +129,7 @@ export class Sky {
     }
     if (skip) return; const passes = full || 1; if (full && w.scon) { const k = w.scon; w.scon = 0; this.update(w, { x: cam.x, z: cam.z }, 0, 1); w.scon = k; this.ref = this.avg; this.fresh = true; this.seed = 1; } else this.ref = this.ref === undefined ? this.avg : this.ref + (this.avg - this.ref) * 0.002; // cloud contrast pivots on the mean brightness, so it does not drift
     const gl = gp.gl, box = (x0, x1, y1) => { gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, 0, x1 - x0, y1); };
-    const uu = () => ({ ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uGlow: w.glow, uMood: w.mood, uCon: [Math.max(this.ref, 1e-3), w.scon], uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps });
+    const uu = () => ({ ...u, uLut: this.lut, uShadow: this.shadow, uSunC: this.sunC, uAmbT: this.ambT, uAmbB: this.ambB, uHaze: [w.chaze, w.chazeMix, w.gloom, w.grey], uSeed: this.seed, uGlow: w.glow, uMood: w.mood, uStormy: Math.min(1, Math.max(0, (w.storm - 0.2) / 0.5)), uCon: [Math.max(this.ref, 1e-3), w.scon], uCirrus: w.cirrus, uShaft: w.shaft, uSteps: this.q.cloudSteps });
     if (!full) { // whole pixels: no column may be skipped
       box(Math.round(this.strip * this.W / nStrip), Math.round((this.strip + 1) * this.W / nStrip), this.H); gp.run(this.pPano, [this.pano], [0, 0, this.W, this.H], uu(), this.fresh ? 0 : 0.35); gl.disable(gl.SCISSOR_TEST);
     } else { // a quarter-size sky everywhere, then full detail where the camera looks; in play the strips sharpen the rest within two seconds

@@ -49,7 +49,7 @@ export class WakeSim {
         float run=s+c.w; vec2 sdv=vec2(sign(n)*.31+c.y,sign(n)*.17); if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)), e4=an-hs; float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3);
           float al=run+e4*.9; float L1=texture(uNoise,vec2(al/160.,e4/150.)+sdv).r, L2=texture(uNoise,vec2(al/40.+.6,e4/44.)+sdv).g; float lobe=smoothstep(.46,.60,L1*.62+L2*.38);
           float o2=(3.+xs*.082+(L1-.5)*14.*smoothstep(10.,70.,xs))*wd, w2=(3.2+xs*.036)*wd, d2=(e4-o2)/w2; float bd=(d2>0.?exp(-d2*d2*3.2):exp(-d2*d2*1.1))*step(-1.,e4); float la_=smoothstep(4.,26.,xs)*exp(-max(xs-120.,0.)/240.)*sp;
-          float o3=o2+w2*1.05, fillB=smoothstep(o3+w2*.55,o3-w2*.35,e4)*step(-1.,e4)*mix(1.,.05+.95*smoothstep(.16,.60,e4/max(o3,1.)+(n1-.5)*.30+(L2-.5)*.25),smoothstep(-10.,45.,-a.x-s)*(1.-uSeaR))*uArm, lf=smoothstep(4.,30.,xs)*exp(-max(xs-300.,0.)/260.)*sp*mix(1.,smoothstep(-1.,7.,e4+(n1-.5)*6.),smoothstep(0.,8.,-a.x-s)); // broken water fills the whole band from the hull out to the edge
+          float o3=o2+w2*1.05, fillB=smoothstep(o3+w2*.55,o3-w2*.35,e4)*step(-1.,e4)*mix(1.,.05+.95*smoothstep(.30,.72,e4/max(o3,1.)+(n1-.5)*.30+(L2-.5)*.25),smoothstep(-10.,45.,-a.x-s)*(1.-uSeaR))*uArm, lf=smoothstep(4.,30.,xs)*exp(-max(xs-300.,0.)/260.)*sp*mix(1.,smoothstep(-1.,7.,e4+(n1-.5)*6.),smoothstep(0.,8.,-a.x-s)); // broken water fills the whole band from the hull out to the edge
           float mott=smoothstep(.47,.62,L1*.46+L2*.40+n2*.14); float lb_=smoothstep(.40,.56,L1*.75+L2*.25), eg=bd*la_; Lc=max(Lc,fillB*lf*mix(.12,1.,lb_)*(.12+.38*mott+.30*eg)); B=max(B,fillB*lf*lb_*(.10+.75*mott)); E=max(E,fillB*lf*.50*smoothstep(.70,.95,mott*.65+n2*.35)*exp(-max(xs-300.,0.)/90.));
           float o4=(5.+xs*.20+(L1-.5)*9.*smoothstep(10.,70.,xs))*wd, d4=(e4-o4)/((1.5+xs*.006)*wd); float rg=mix(.35,1.,uArm)*(d4>0.?exp(-d4*d4*2.2):exp(-d4*d4*.5))*smoothstep(12.,40.,xs)*exp(-max(xs-170.,0.)/130.)*sp; H+=rg*.55*wd; E=max(E,rg*.62*smoothstep(.50,.62,L2*.6+n1*.4)); Lc=max(Lc,rg*.45*smoothstep(.44,.58,L2*.6+n1*.4)); // the diverging wave outside it breaks here and there
           // punching into a head sea the bow throws a big breaking crest out along each side
@@ -61,9 +61,9 @@ export class WakeSim {
         // turbulent boundary layer along the sides
         float e2=an-hb; if(abs(s)<a.x&&e2>-1.){ float wl=mix(1.6,4.5,smoothstep(a.x,-a.x,s))*mix(.45,1.,big); float ts=smoothstep(wl,wl*.2,e2+ (n1-.5)*wl*1.6); E=max(E,ts*(.05+.80*smoothstep(.50,.78,n2*.7+n3*.45))*k*mix(.85,.55,big)); B=max(B,ts*.35*k); }
         // propeller race and transom wake
-        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float xp=max(xa,0.); float wa=(a.y*mix(.85,.74,big)+xp*mix(.13,.10,big)+(n1-.5)*4.5*big); float q=an/max(wa,.1); float w=max(b.w,k*.75);
+        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float xp=max(xa,0.); float wa=(a.y*mix(.85,.56,big)+xp*mix(.13,.10,big)+(n1-.5)*4.5*big); float q=an/max(wa,.1); float w=max(b.w,k*.75);
           float r1=texture(uNoise,vec2(run/80.+.1,n/52.+c.y)).r, r2=texture(uNoise,vec2(run/40.+.6,n/30.+c.y)).g; float boil=smoothstep(.40,.62,r1*.45+r2*.35+n2*.20); float core=smoothstep(1.12,.55,q); float rim=exp(-pow((q-.82)*3.4,2.)); // the race boils up in the middle and rolls under at both rims
-          float near_=exp(-xp/(44.*big+6.)); E=max(E,w*(core*near_*(.22+.62*boil)+rim*exp(-xp/(44.*big+6.))*(.15+.75*boil))); B=max(B,smoothstep(1.35,.3,q)*w*1.35*exp(-xp/(a.x*1.5))*(.55+.45*boil)); Lc=max(Lc,smoothstep(1.35,.6,q)*(.12+.62*boil)*exp(-xp/(a.x*1.8))*clamp(w*1.4,0.,1.));
+          float near_=exp(-xp/(44.*big+6.)); E=max(E,w*(core*near_*(.30+.66*boil)+rim*exp(-xp/(44.*big+6.))*(.15+.75*boil))); B=max(B,smoothstep(1.35,.3,q)*w*1.35*exp(-xp/(a.x*1.5))*(.55+.45*boil)); Lc=max(Lc,smoothstep(1.35,.6,q)*(.12+.62*boil)*exp(-xp/(a.x*1.8))*clamp(w*1.4,0.,1.));
           H+=core*near_*w*((r2-.5)*1.7+(n2-.5)*1.1)*mix(.45,1.,big)+rim*near_*w*.35*big; }
        }
        vec2 ed=abs(vUv-.5)*2.; float f=1.-smoothstep(.86,.99,max(ed.x,ed.y)); o=vec4(H*f,E,B,Lc*f); }`);

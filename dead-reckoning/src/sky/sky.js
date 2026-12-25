@@ -91,7 +91,7 @@ export class Sky {
        vec3 col=sky*T+L;
        if(uMass.x>0.){ float el=asin(clamp(d.y,0.,1.)); vec3 q=vec3(atan(d.z,d.x)*.79577,el*1.75,uCloudOff.x*1.6e-5+.17+uMass.z); q.xy+=(textureLod(uN3,q+.4,0.).xy-.5)*.10;
          float m=bill(q), rim=m-bill(q+vec3(0.,.03,0.)), nr=pow(max(c,0.),24.); float body=smoothstep(.44,.60,m);
-         float k=mix(1.38,.50,body*(1.-.55*nr))*(1.+clamp(rim*5.,-.45,.75)*(1.+nr)); k*=1.+uMass.y*.55*pow(max(c,0.),40.); col*=mix(vec3(1.),vec3(.955,1.005,1.035)*max(k,.2),uMass.x*smoothstep(.015,.09,d.y)); }
+         float k=mix(1.38,.50,body*(1.-.55*nr))*(1.+clamp(rim*5.,-.45,.75)*(1.+nr)); k*=1.+uMass.y*.55*pow(max(c,0.),40.); col*=mix(vec3(1.),vec3(.955,1.005,1.035)*max(k,.2),uMass.x*smoothstep(.02,.17,d.y)); }
        if(uMass.y>0.&&d.y>0.){ // rays fanning out of the break
          vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))), sy=cross(sx,uSun); float th=atan(dot(d,sx),-dot(d,sy)), a=acos(clamp(c,-1.,1.));
          float n=textureLod(uN2,vec2(th*.55,.37),1.).r*.45+textureLod(uN2,vec2(th*1.5,.71),1.).r*.33+textureLod(uN2,vec2(th*3.7,.13),1.).r*.22;

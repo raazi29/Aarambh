@@ -109,7 +109,8 @@ rain fix came after the 38 checks; the camera and storm part was run again after
 - **Frame rate is not measured.** The machine used to build this has no graphics card, so every frame is drawn in
   software. Open `?bench` on a real computer and phone to get the numbers. The game lowers its resolution by itself
   to hold 60 fps on desktop and 30 fps in phone mode.
-- **Poly Haven and ambientCG are blocked** by the network settings here, so every texture and model is generated in code.
+- **Poly Haven works from here since 25 December** (one sky file downloaded and checked); ambientCG is still blocked. Up to round 3 every
+  texture and model is generated in code. Next: real rust, paint, concrete and deck textures, and real skies.
 - **No 3D models were attached.**
 
 ## Log
@@ -172,6 +173,5 @@ rain fix came after the 38 checks; the camera and storm part was run again after
 - Known: a sudden jump in wind shows a straight seam in the sky while the clouds are redrawn.
 - Opened the public address in a browser with no login, on desktop and phone screens: it loads and shows no errors. The start
   menu was cut off on a phone held sideways; it now goes in two columns and fits on seven screen sizes from 320 to 1280 wide.
-- Poly Haven's list of assets can be reached from here now; its download server has not been tested with a real file.
 
 <!-- LOG -->

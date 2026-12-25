@@ -36,7 +36,7 @@ float cloudD(vec3 p,float h,float lod,int mode){
 `;
 
 // panorama width and the strips one live refresh is split into: a wider sky in more strips costs the same per frame
-const PANO_SIZE = { high: [5120, 128], medium: [4096, 96], phone: [1536, 72] };
+const PANO_SIZE = { high: [5120, 128], medium: [4096, 160], phone: [1536, 72] };
 export class Sky {
   constructor(gp, tex, q) {
     this.gp = gp; this.tex = tex; this.q = q; const gl = gp.gl;

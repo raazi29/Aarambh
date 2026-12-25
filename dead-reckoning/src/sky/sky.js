@@ -99,7 +99,7 @@ export class Sky {
        float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.87,1.,1.14),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*pow(max(c*.5+.5,0.),44.)));
        { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-up*9.); float g=min(uGlow*(lowB*lowB*(.03+.90*pow(ca,9.))+.45*pow(max(c,0.),34.)),1.); col*=mix(mix(vec3(1.),vec3(.985,.995,1.06),uGlow),vec3(1.26,.975,.70),g); }
        { float lr=max(dot(col,vec3(.3,.6,.1)),1e-4)/uCon.x; col*=pow(clamp(lr,.12,4.),uCon.y)*mix(1.,.92,uCon.y); }
-       float skyT=T*(1.-ci*.7); if(uMass.w>0.){ float a=acos(clamp(c,-1.,1.)); skyT=mix(skyT,.92,uMass.w*smoothstep(.030,.009,a)); col=mix(col,uCon.x*vec3(1.5,1.12,.66),uMass.w*.55*exp(-a*a*900.)); }
+       float skyT=T*(1.-ci*.7); if(uMass.w>0.){ float a=acos(clamp(c,-1.,1.)); skyT=mix(skyT,.92,uMass.w*smoothstep(.030,.009,a)); col=mix(col,uCon.x*vec3(1.25,.90,.50),uMass.w*.6*exp(-a*a*420.)); }
        // crepuscular rays: single scattering in the haze below cloud base, shadowed by the cloud map
        if(uShaft>0.){ float tb=min(t0,22000.); float ds=tb/20.; float t=ds*rnd.y; float acc=0.,tr=1.; for(int i=0;i<20;i++){ vec3 p=d*t; vec2 g=p.xz-uSun.xz/max(uSun.y,.06)*p.y; vec2 gu=abs(g/uShSize); float sh=mix(textureLod(uShadow,g/uShSize+.5,1.5).r,1.-min(uCloud.x,1.)*.92,smoothstep(.36,.48,max(gu.x,gu.y))); float k=uShaft*3.2e-5*exp(-p.y/1400.); acc+=tr*k*ds*mix(sh*sh,smoothstep(.35,.97,sh)*1.6,uHaze.z); tr*=exp(-k*ds*.6); t+=ds; } float pm=mix(hg(c,.68),hg(c,.1),.4); col+=mix(uSunC,dot(uSunC,vec3(.3,.6,.1))*vec3(.88,1.,1.11),min(uHaze.z*1.5,1.))*acc*pm*5.*mix(1.,.25+.75*smoothstep(0.,.07,d.y),uHaze.z); }
        o=vec4(min(col,vec3(400.)),skyT); }`);

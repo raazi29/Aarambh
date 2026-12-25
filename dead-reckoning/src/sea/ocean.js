@@ -65,7 +65,7 @@ void main(){
   float q=1.-(1.-qF)*(1.-qL)*(1.-qW)*(1.-qB*.92); q=min(q,.97); float foam=0., thick=0., fine=.5, wmilk=1.-(1.-qW)*(1.-qB*.9)*(1.-qF*.35);
   float qS=streak*.62;
   if(q>.012||qS>.01){ vec2 fp=fw+(texture(uNoise,fw/117.).rg-.5)*10.+(texture(uNoise,fw/39.+.3).rg-.5)*3.4;
-    float ft=sqrt(mj*mn), kl=max(0.,log2(ft/.27+1e-4)), k0=floor(kl), kf=smoothstep(.3,.7,kl-k0), s0=19.*exp2(k0*.75), s1=19.*exp2((k0+1.)*.75); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.6/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
+    float ft=sqrt(mj*mn), kl=max(0.,log2(ft/.27+1e-4)), k0=floor(kl), kf=smoothstep(.3,.7,kl-k0), sB=mix(40.,19.,smoothstep(1.3,2.4,uHs)), s0=sB*exp2(k0*.75), s1=sB*exp2((k0+1.)*.75); vec2 gX=dFdx(fw), gY=dFdy(fw); float shr=min(1.,mn*2.6/mj); vec2 dA=l1>l2?gX*shr:gX, dB=l1>l2?gY:gY*shr;
     #define LC(p,a,b,z) textureGrad(uLace,(p)/(z),(a)/(z),(b)/(z)).rgb
     #define RT(v) vec2((v).x*.8-(v).y*.6,(v).x*.6+(v).y*.8)
     vec2 fR=RT(fp)+7.7, aR=RT(dA), bR=RT(dB); float mk=smoothstep(.42,.58,texture(uNoise,fw/71.+.5).g);

@@ -22,14 +22,15 @@ vec3 warpD(vec3 p){ float r=length(p.xz); return vec3(p.xz*(WD*log(1.+r/WD)/max(
 // Stratocumulus: wide, connected, flat-based sheets. A 2D weather map sets how thick the sheet is, smooth 3D noise lumps its edge, and the density ramps up
 // slowly from the edge, so there is no hard surface for the march to step across. The vertical noise axis shrinks with the domain, or far cloud turns into ribs.
 // mode 1: light rays (no fine detail), 2: full detail
+uniform vec3 uGap; // sun bearing and how far the deck thins out towards it
 float gP=0.; // sheet strength at the last sample: how much cloud stands above it
 float cloudD(vec3 p,float h,float lod,int mode){
   if(h<=0.||h>=1.) return 0.;
   float r=length(p.xz), k=WD*log(1.+r/WD)/max(r,1.); vec2 g=p.xz*k+uCamOff+uCloudOff.xz; float sc=uCloud2.y, y=h*uCloud.w*k;
-  float c=uCloud.x-.5+(textureLod(uN2,g/(43000.*sc),0.).r-.5)*1.15+(textureLod(uN2,g.yx/(vec2(15000.,17500.)*sc)+.37,0.).r-.5)*.80+(textureLod(uN2,g/(6100.*sc)+.11,0.).r-.5)*.36; c=min(c*1.9,1.3); gP=c; if(c<=0.) return 0.;
+  float c=uCloud.x-.5+(textureLod(uN2,g/(43000.*sc),0.).r-.5)*1.15+(textureLod(uN2,g.yx/(vec2(15000.,17500.)*sc)+.37,0.).r-.5)*.80+(textureLod(uN2,g/(6100.*sc)+.11,0.).r-.5)*.36; c-=uGap.z*exp((dot(p.xz,uGap.xy)/max(r,1.)-1.)*11.)*smoothstep(1000.,3000.,r)*smoothstep(16000.,6000.,r); c=min(c*1.9,1.3); gP=c; if(c<=0.) return 0.;
   vec4 n=n3(vec3(g.x,y*1.15+uCloudOff.y,g.y)/(3000.*sc),0.);
   float er=(1.-n.y)*.62+(1.-n.x)*.38;
-  if(mode==2){ float N=float(textureSize(uN3,0).x); vec3 u=vec3(g.x,y*1.15+uCloudOff.y,g.y); vec4 e=textureLod(uN3,u/(1150.*sc)+.3,max(log2(max(lod*k,1.)*N/1150.),0.)), e2=textureLod(uN3,u/430.+.6,max(log2(max(lod*k,1.)*N/430.),0.)); float el=atan(p.y,r); vec4 a=textureLod(uN3,vec3(atan(p.z,p.x)*1.9098593,el*3.6,log(r+500.)*.45),0.); /* puffs of even size in the view, so low cloud keeps lumps where the world noise is squeezed into streaks */ float av=smoothstep(1.1,.6,el); er+=((1.-e.y)*.55+(1.-e.z)*.45-.45)*mix(.95,.45,av)+((1.-e2.y)-.45)*mix(.36,.12,av)+((1.-a.y)*.45+(1.-a.z)*.35+(1.-a.w)*.20-.45)*1.05*av; }
+  if(mode==2){ float N=float(textureSize(uN3,0).x); vec3 u=vec3(g.x,y*1.15+uCloudOff.y,g.y); vec4 e=textureLod(uN3,u/(1150.*sc)+.3,max(log2(max(lod*k,1.)*N/1150.),0.)), e2=textureLod(uN3,u/430.+.6,max(log2(max(lod*k,1.)*N/430.),0.)); float el=atan(p.y,r); vec4 a=textureLod(uN3,vec3(atan(p.z,p.x)*1.4323945,el*3.1,log(r+500.)*.45),0.); /* puffs of even size in the view, so low cloud keeps lumps where the world noise is squeezed into streaks */ float av=smoothstep(1.1,.6,el); er+=((1.-e.y)*.55+(1.-e.z)*.45-.45)*mix(.95,.28,av)+((1.-e2.y)-.45)*mix(.36,.05,av)+((1.-a.y)*.45+(1.-a.z)*.35+(1.-a.w)*.20-.45)*1.35*av; }
   float f=c-er*uCloud2.x*1.7+.16; gP=f; f=min(f,1.)-h*h*.9-(1.-h)*(1.-h)*.10;
   return smoothstep(0.,mix(.22,.75,uCSoft),f)*smoothstep(0.,.16,h-.10*er)*uCloud.y; }
 `;
@@ -112,7 +113,7 @@ export class Sky {
     const e = od.map(v => Math.exp(-v)), l = e[0] * 0.35 + e[1] * 0.5 + e[2] * 0.15; return e.map(v => (v + (l - v) * (this.desat ?? 0.24)) * f);
   }
   uniforms(w, cam) {
-    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCSoft: w.csoft, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize };
+    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCSoft: w.csoft, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize, uGap: [Math.sin(w.sunAz), -Math.cos(w.sunAz), w.gap] };
   }
   // full = render the whole panorama now (loading / test mode); otherwise one strip per frame
   update(w, cam, dt, full = 0, skip = false) {

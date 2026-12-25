@@ -68,12 +68,13 @@ export class WakeSim {
     this.pSlope = gp.program('wslope', `uniform sampler2D uRaw; uniform float uTx; layout(location=0) out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uRaw,0)-1; 
       #define T(a,b) texelFetch(uRaw,clamp(p+ivec2(a,b),ivec2(0),m),0).r
       vec4 c=texelFetch(uRaw,p,0); o=vec4(c.r,(T(1,0)-T(-1,0))/(2.*uTx),(T(0,1)-T(0,-1))/(2.*uTx),c.g); }`);
-    this.pFoam = gp.program('foamsim', `uniform highp sampler2DArray uPrev,uDisp,uDeriv; uniform sampler2D uWake,uNoise; uniform int uF; uniform float uLay,uTexel,uDt,uChop,uWakeSpan,uClear; uniform ivec2 uC,uCp; uniform vec4 uMx,uMz; uniform vec2 uWc; uniform vec4 uBrk; // hi, lo, tauFresh, tauLace
+    this.pFoam = gp.program('foamsim', `uniform highp sampler2DArray uPrev,uDisp,uDeriv; uniform sampler2D uWake,uNoise; uniform int uF; uniform float uLay,uTexel,uDt,uChop,uWakeSpan,uClear; uniform ivec2 uC,uCp; uniform vec4 uMx,uMz; uniform vec2 uWc; uniform float uHsF; uniform vec4 uBrk; // hi, lo, tauFresh, tauLace
       uniform vec4 uPatch; layout(location=0) out vec4 o;
-      void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.); float xz=0.; float h=0.;
-       for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; }
+      void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.), dB=vec4(0.); float xz=0., xB=0.; float h=0.;
+       for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; if(i==1){ dB=dv; xB=xz; } }
        float jx=1.+uChop*dv.z, jz=1.+uChop*dv.w, jo=uChop*xz; float tr=.5*(jx+jz); float ev=tr-sqrt(max(0.,.25*(jx-jz)*(jx-jz)+jo*jo));
        float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float off=(nz-.5)*.16+float(uLay)*.045, br=uBrk.x<-5.?0.:smoothstep(uBrk.x+off,uBrk.y+off,ev);
+       if(uHsF>2.&&uBrk.x>0.){ /* the long waves themselves topple: few, broad crests that leave a trail of lace */ float kx=1.+uChop*dB.z, kz=1.+uChop*dB.w, ko=uChop*xB, tq=.5*(kx+kz); float eB=tq-sqrt(max(0.,.25*(kx-kz)*(kx-kz)+ko*ko)); float n5=texture(uNoise,rel/173.+vec2(uMx.x,uMz.x)*11.5792).g; br=max(br,smoothstep(.72,.60,eB+(n5-.5)*.30+(nz-.5)*.12)*smoothstep(.05,.24,h/uHsF)*smoothstep(2.,4.,uHsF)); }
        vec4 wk=vec4(0.); vec2 wu=(rel-uWc)/uWakeSpan+.5; if(all(greaterThan(wu,vec2(.002)))&&all(lessThan(wu,vec2(.998)))) wk=textureLod(uWake,wu,0.);
        ivec2 q=w-(uCp-uF/2); bool ok=uClear<.5&&all(greaterThanEqual(q,ivec2(0)))&&all(lessThan(q,ivec2(uF))); vec4 pv=ok?texelFetch(uPrev,ivec3(p,int(uLay)),0):vec4(br,br*.8,0.,0.);
        if(ok){ int L=int(uLay); vec4 av=.25*(texelFetch(uPrev,ivec3((p+ivec2(1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(uF-1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,1))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,uF-1))%uF,L),0)); pv=mix(pv,av,clamp(uDt*.35/uTexel,0.,.3)); }
@@ -99,7 +100,7 @@ export class WakeSim {
       this.acc[l] += dt; if (!this.force && this.tick % 2 !== l) continue;
       const ddt = this.acc[l]; this.acc[l] = 0;
       const ft = this.fTexel[l], C = [Math.round(center.x / ft), Math.round(center.z / ft)], P = this.fprev[l] || C; const wx = C[0] * ft, wz = C[1] * ft; const i = this.pp[l];
-      gp.run(this.pFoam, [{ tex: this.foam[1 - i], layer: l }], [0, 0, this.F, this.F], { uPrev: this.foam[i], uDisp: ocean.disp, uDeriv: ocean.deriv, uWake: this.raw, uNoise: this.tex.noise, uF: this.F, uLay: l, uTexel: ft, uDt: ddt, uChop: ocean.chop, uWakeSpan: this.span, uClear: this.fprev[l] ? 0 : 1, uC: C, uCp: P, uPatch: PATCH, uMx: PATCH.map(L => mod(wx / L, 1)), uMz: PATCH.map(L => mod(wz / L, 1)), uWc: [cx - wx, cz - wz], uBrk: brk });
+      gp.run(this.pFoam, [{ tex: this.foam[1 - i], layer: l }], [0, 0, this.F, this.F], { uPrev: this.foam[i], uDisp: ocean.disp, uDeriv: ocean.deriv, uWake: this.raw, uNoise: this.tex.noise, uF: this.F, uLay: l, uTexel: ft, uDt: ddt, uChop: ocean.chop, uWakeSpan: this.span, uClear: this.fprev[l] ? 0 : 1, uC: C, uCp: P, uPatch: PATCH, uMx: PATCH.map(L => mod(wx / L, 1)), uMz: PATCH.map(L => mod(wz / L, 1)), uWc: [cx - wx, cz - wz], uBrk: brk, uHsF: ocean.hs || 0 });
       this.pp[l] = 1 - i; this.fprev[l] = C; this.fc[l] = [wx, wz];
       // publish into the sampled array (mipmapped)
       const gl = gp.gl; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, gp.target([{ tex: this.foam[1 - i], layer: l }])); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.cur.t); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, l, 0, 0, this.F, this.F);

@@ -25,7 +25,7 @@ function sideRails(b) {
     // deck pipes and vents along the passage
     for (const [dx, y, r, c] of [[2.6, 13.35, 0.11, 0x6d3127], [2.9, 13.6, 0.08, 0x8b8f90], [2.75, 15.35, 0.07, 0x6d3127]]) { const q = []; for (let s = -142; s <= 106; s += 12) q.push([sd * (hb(s, DECK) - dx), y, -s]); b.path(q, r, 'paint', c, 6); }
   }
-  b.rail([[-hb(-149.8, DECK) + 0.1, DECK, 149.75], [hb(-149.8, DECK) - 0.1, DECK, 149.75]], { h: 1.1, sp: 2, color: 0x7a3a2e, mat: 'paint' });
+  b.rail([[-hb(-149.8, DECK) + 0.1, DECK, 149.75], [hb(-149.8, DECK) - 0.1, DECK, 149.75]], { h: 1.1, sp: 2, color: 0xd9d8d0, mat: 'white' }); for (const x of [-14.2, -7.1, 0, 7.1, 14.2]) { b.box(x, 15.32, 149.6, 0.62, 0.3, 0.22, 'white', 0xd9d8d0); b.box(x, 15.2, 149.72, 0.44, 0.16, 0.12, 'lamp', 0xffd29a); } b.bar(0, DECK, 149.9, 0, DECK + 5.2, 150.4, 0.05, 'white', 0xe2dfd6, 6);
 }
 const stackTop = (bay, k) => (bay.t ? bay.t[k] : 5);
 function hatches(b) {

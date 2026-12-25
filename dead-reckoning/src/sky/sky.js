@@ -85,7 +85,7 @@ export class Sky {
        float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.50+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z);
        // broad light and dark masses
        { vec2 mp=(d*max(t0,1.)).xz+uCloudOff.xz+uCamOff; float mb=textureLod(uN2,mp/vec2(31000.,24000.)+.13,0.).r*.62+textureLod(uN2,mp.yx/9800.+.51,0.).r*.38; float md=smoothstep(.34,.66,mb+.20*pow(max(c,0.),3.)-.06); L*=mix(1.,mix(.55,1.40,md),uMood*smoothstep(90000.,30000.,t0)); }
-       vec3 col=sky*T+L; float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.84,1.,1.17),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*toS));
+       vec3 col=sky*T+L; float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.87,1.,1.14),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*toS));
        { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-up*9.); float g=min(uGlow*(lowB*lowB*(.03+.90*pow(ca,9.))+.45*pow(max(c,0.),34.)),1.); col*=mix(mix(vec3(1.),vec3(.985,.995,1.06),uGlow),vec3(1.26,.975,.70),g); }
        { float lr=max(dot(col,vec3(.3,.6,.1)),1e-4)/uCon.x; col*=pow(clamp(lr,.12,4.),uCon.y)*mix(1.,.92,uCon.y); }
        float skyT=T*(1.-ci*.7);
@@ -175,7 +175,7 @@ export class Sky {
         const s = x * w.sunDir.x + y * w.sunDir.y + z * w.sunDir.z; if (s > 0.94) { vis += d[o + 3] * (s - 0.94); vw += s - 0.94; }
       }
     }
-    { const f = 0.94 + 0.3 * (w.gloom || 0) * (1 - (w.storm || 0)); sh.forEach(v => v.multiplyScalar(f)); } // under a broken grey deck shadows fill from everywhere
+    { const f = (w.fill ?? 1) * (0.94 + 0.3 * (w.gloom || 0) * (1 - (w.storm || 0))); sh.forEach(v => v.multiplyScalar(f)); } // under a broken grey deck shadows fill from everywhere
     this.horizon.setRGB(hz[0] / hzn, hz[1] / hzn, hz[2] / hzn); this.zenith.setRGB(ze[0] / zen, ze[1] / zen, ze[2] / zen); this.avg = Math.exp(lum / lw); this.sunVis = vw ? vis / vw : 1;
   }
 }

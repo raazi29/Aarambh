@@ -123,5 +123,12 @@ before the time limit, and the jump figures were not saved, so those clips were 
 - Fixed: walkers could fall overboard beside the forecastle stairs (27 falls in 200 walks before, none in 300 after).
 - Did not work: a saturated blue tint on hull reflections (made the hull look like plastic); strong fill light in the
   sunrise chase view (lit the port as if from the front).
+- Last pass, on the reviewer's worst faults: three separate wakes with dark water between them in the aerial view; wake
+  foam joined into a net in the chase view; a torn bow splash; a low bow roll at the breakwater; dark storm cloud with a
+  bright break and sun rays; a sun disc over the port; fewer and thicker cranes with larger container blocks; solid stair
+  towers aft; draught marks on the bow; more of the console and a larger tug from the harbour bridge.
+- Known and not fixed: stern churn too white and sea too dark in shot 4; a faint horizon line and no old wake trails in
+  shot 5; far-side water too white in shot 2; sunlit containers too tan in shot 3; faint sun rays in shot 1; tug nearly
+  side-on with a weak wake in shot 8.
 
 <!-- LOG -->

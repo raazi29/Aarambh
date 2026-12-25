@@ -21,20 +21,21 @@ uniform vec2 uCamOff; const float WD=9000.;
 vec3 warpD(vec3 p){ float r=length(p.xz); return vec3(p.xz*(WD*log(1.+r/WD)/max(r,1.))+uCamOff,p.y).xzy; }
 // domed cells on an uneven base: a 2D weather map sets how tall each cell grows, 3D Worley lumps shape it, finer Worley carves the edge
 // mode 0: search hull (never smaller than the cloud), 1: light rays (mean erosion), 2: full detail
+float gP=0.; // column strength at the last sample: how much cloud stands above it
 float cloudD(vec3 p,float h,float lod,int mode){
   if(h<=0.||h>=1.) return 0.;
   vec3 q=warpD(p)+uCloudOff; float sc=uCloud2.y;
   vec4 a1=textureLod(uN2,q.xz/(37000.*sc),0.), a2=textureLod(uN2,q.zx/(12500.*sc)+.37,0.);
-  float c=clamp((uCloud.x+(a1.r-.5)*1.25+(a2.g-.52)*.95+(a2.r-.5)*.45+(a2.b-.5)*.32-.5)*2.1,0.,1.); if(c<=0.) return 0.;
+  float c=clamp((uCloud.x+(a1.r-.5)*1.25+(a2.g-.52)*.95+(a2.r-.5)*.45+(a2.b-.5)*.32-.5)*2.1,0.,1.5); if(c<=0.) return 0.;
   vec4 n=n3(vec3(q.x,q.y*1.1,q.z)/(3600.*sc),0.); float lump=n.y*.72+n.z*.28;
-  float hb=h-(.10+.05*uCloud2.z)*clamp(1.9-lump*2.3,0.,1.4)*(1.-.35*c); if(hb<=0.) return 0.;
-  float f=c*1.15-hb*hb*mix(1.5,.72,uCloud2.w*c)-(1.-lump)*.85+.14;
+  float hb=h-(.10+.05*uCloud2.z)*clamp(1.9-lump*2.3,0.,1.4)*(1.-.35*min(c,1.)); if(hb<=0.) return 0.;
+  gP=c*1.15-(1.-lump)*.95+.12; float f=min(gP,1.25)-hb*hb*mix(1.5,.72,uCloud2.w*min(c,1.));
   float er=.5;
   if(mode==2){ float N=float(textureSize(uN3,0).x); vec3 u=vec3(q.x,q.y*1.2,q.z); vec4 e=textureLod(uN3,u/1350.+vec3(uCloudOff.y*2e-4,0.,0.),max(log2(max(lod,1.)*N/1350.),0.)), e2=textureLod(uN3,u/390.+.3,max(log2(max(lod,1.)*N/390.),0.));
     er=(1.-e.y)*.46+(1.-e.z)*.28+(1.-e2.y)*.26; er=mix(1.-er,er,smoothstep(.02,.22,hb)); }
   else if(mode==0) er=.16;
   f-=er*uCloud2.x*1.5;
-  return clamp(f*mix(6.,2.6,uCSoft),0.,1.)*smoothstep(0.,.07,hb)*uCloud.y; }
+  return clamp(f*mix(6.,2.2,uCSoft),0.,1.)*smoothstep(0.,.07,hb)*uCloud.y; }
 `;
 
 export class Sky {
@@ -67,28 +68,29 @@ export class Sky {
        vec3 sky=texture(uLut,vUv).rgb*gloom; vec3 rnd=hash3i(ivec3(gl_FragCoord.xy,int(uSeed)));
        // high cirrus and altostratus veil
        float tc=atm(0.,d.y,RE+7500.); vec2 cp=(d*tc).xz+uCloudOff.xz*1.4; vec2 cw=(textureLod(uN2,cp/31000.,0.).rg-.5)*5200.; float ci=texture(uN2,(cp+cw)/vec2(52000.,21000.)).r*.6+texture(uN2,(cp+cw)/vec2(9000.,17000.)).r*.3+texture(uN2,(cp+cw*.4)/3900.).b*.1;
-       ci=smoothstep(.60-uCirrus*.42,.86-uCirrus*.2,ci)*uCirrus; float toS=pow(max(c*.5+.5,0.),5.); vec3 sunV=mix(dot(uSunC,LW)*vec3(.80,.95,1.16),uSunC,toS); vec3 cic=sunV*(hg(c,.7)*1.4+.15)+uAmbT*.8; /* ice cloud only takes the colour of the sun close to it */ float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.95*cfade);
+       ci=smoothstep(.60-uCirrus*.42,.86-uCirrus*.2,ci)*uCirrus; float toS=pow(max(c*.5+.5,0.),16.); vec3 sunV=mix(dot(uSunC,LW)*vec3(.80,.95,1.16),uSunC,toS); vec3 cic=sunV*(hg(c,.7)*1.4+.15)+uAmbT*.8; /* ice cloud only takes the colour of the sun close to it */ float cfade=exp(-tc/90e3); sky=mix(sky,cic,ci*.95*cfade);
        // under heavy weather the gaps open onto a second, smooth layer, not onto clear sky
-       { float vn=texture(uN2,cp/vec2(64000.,30000.)+.31).r; vec3 veil=vec3(dot(uSunC,vec3(.3,.6,.1)))*(.060+.18*smoothstep(.30,.70,vn)*(.35+.65*pow(max(c*.5+.5,0.),3.))+.60*pow(max(c,0.),14.))*vec3(.93,1.,1.07); sky=mix(sky,veil,uHaze.z*.88*cfade); }
+       { float vn=texture(uN2,cp/vec2(64000.,30000.)+.31).r; vec3 veil=vec3(dot(uSunC,vec3(.3,.6,.1)))*(.045+.11*smoothstep(.30,.70,vn)*(.35+.65*pow(max(c*.5+.5,0.),3.))+.32*pow(max(c,0.),10.))*vec3(.93,1.,1.07); sky=mix(sky,veil,uHaze.z*.88*cfade); }
        // cumulus deck
        float t0=atm(0.,d.y,RE+uCloud.z), t1=atm(0.,d.y,RE+uCloud.z+uCloud.w); vec3 L=vec3(0.); float T=1.,dist=0.,wsum=0.;
        float p0=mix(hg(c,.80),hg(c,-.22),.32), p1=mix(hg(c,.45),.0796,.35), p2=mix(hg(c,.18),.0796,.6);
+       vec3 lowS=normalize(vec3(uSun.x,-.55*length(uSun.xz)-.1,uSun.z));
        if(t0<90000.){ float tm=min(t1,t0+20000.), g0=float(uSteps)/48., t=t0+min(t0*.03,uCloud.w*.05)*rnd.x, last=0.; bool near=false; int miss=0;
         for(int i=0;i<uSteps*2;i++){ if(t>tm) break; float base=clamp(t*.020/g0,uCloud.w*.04/g0,560./g0); vec3 p=d*t; float alt=length(vec3(p.x,p.y+RE,p.z))-RE, h=(alt-uCloud.z)/uCloud.w; vec3 wp=vec3(p.x,alt,p.z); float de;
          if(!near){ de=cloudD(wp,h,0.,0); if(de<=.001){ last=base*1.3; t+=last; continue; } near=true; miss=0; t-=last*(.8+.15*rnd.y); last=base*.25; if(t<=t0) t=t0+base*.25*rnd.z; else continue; } // coarse search with the hull, then creep up on the surface
-         de=cloudD(wp,h,base*.16,2); if(de<=.001){ miss++; if(miss>9) near=false; last=base*.24; t+=last; continue; } miss=0;
+         de=cloudD(wp,h,base*.16,2); float Tc=exp(-max(gP-.1,0.)*uCloud.w*mix(.0011,.00095,uHaze.z)); if(de<=.001){ miss++; if(miss>9) near=false; last=base*.24; t+=last; continue; } miss=0;
          float od=0.,ls=uCloud.w*.045*(.75+.5*rnd.z); vec3 lp=wp; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; float lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,30.,j<1?2:1)*ls; ls*=1.9; } od*=SIG;
          // three scattering orders: the first makes the silver edge, the others carry light into the body
-         float pw=mix(1.,1.-exp(-od*2.2-de*1.2),.45*(.5-.5*c)), b0=p0*exp(-od)*pw, b1=(.50*p1*exp(-od*.30)+.24*p2*exp(-od*.075))*pw;
-         float e=de*SIG*mix(1.,.55,uCSoft); float open=.22+.78*smoothstep(0.,.85,h); vec3 amb=(uAmbT*open*.40+uAmbB*.12*(1.-h))*exp(-od*.05);
-         amb*=mix(1.25,.72,de/max(uCloud.y,.01)); vec3 S=(uSunC*(b0+b1*.35)+sunV*b1*.65*mix(vec3(1.),vec3(.86,.96,1.10),1.-exp(-od*.35)))*12.566*.36+amb*vec3(.60,.67,.84);
+         float pw=mix(1.,1.-exp(-od*2.2-de*1.2),.45*(.5-.5*c)), b0=p0*exp(-od)*pw, b1=(.50*p1*exp(-od*.30)+.40*p2*exp(-od*.10))*pw;
+         float e=de*SIG*mix(1.,.55,uCSoft); float open=.12+.88*smoothstep(0.,.85,h); vec3 bp=wp+lowS*150.; float bl=exp(-cloudD(bp,(bp.y-uCloud.z)/uCloud.w,30.,1)*SIG*170.); /* sea and horizon light the bellies from below */ vec3 amb=uAmbT*(open*.13+Tc*.62)+uAmbB*.11*bl; amb+=sunV*.07*Tc*Tc;
+         amb*=mix(1.25,.72,de/max(uCloud.y,.01)); vec3 S=(mix(sunV,uSunC,.45)*b0*(1.-.65*uHaze.z)+sunV*b1*mix(vec3(1.),vec3(.86,.96,1.10),1.-exp(-od*.35)))*12.566*.36+amb*vec3(.60,.67,.84);
          float ds=clamp(.34/e,base*.11,base); float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.015) break; last=ds; t+=ds; } }
        // aerial perspective
        float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z);
        float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.50+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z);
        // broad light and dark masses
        { vec2 mp=(d*max(t0,1.)).xz+uCloudOff.xz+uCamOff; float mb=textureLod(uN2,mp/vec2(31000.,24000.)+.13,0.).r*.62+textureLod(uN2,mp.yx/9800.+.51,0.).r*.38; float md=smoothstep(.34,.66,mb+.20*pow(max(c,0.),3.)-.06); L*=mix(1.,mix(.55,1.40,md),uMood*smoothstep(90000.,30000.,t0)); }
-       vec3 col=sky*T+L; float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.84,1.,1.17),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w);
+       vec3 col=sky*T+L; float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.84,1.,1.17),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*toS));
        { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-up*9.); float g=min(uGlow*(lowB*lowB*(.03+.90*pow(ca,9.))+.45*pow(max(c,0.),34.)),1.); col*=mix(mix(vec3(1.),vec3(.985,.995,1.06),uGlow),vec3(1.26,.975,.70),g); }
        { float lr=max(dot(col,vec3(.3,.6,.1)),1e-4)/uCon.x; col*=pow(clamp(lr,.12,4.),uCon.y)*mix(1.,.92,uCon.y); }
        float skyT=T*(1.-ci*.7);
@@ -178,6 +180,7 @@ export class Sky {
         const s = x * w.sunDir.x + y * w.sunDir.y + z * w.sunDir.z; if (s > 0.94) { vis += d[o + 3] * (s - 0.94); vw += s - 0.94; }
       }
     }
+    { const f = 0.94 + 0.3 * (w.gloom || 0) * (1 - (w.storm || 0)); sh.forEach(v => v.multiplyScalar(f)); } // under a broken grey deck shadows fill from everywhere
     this.horizon.setRGB(hz[0] / hzn, hz[1] / hzn, hz[2] / hzn); this.zenith.setRGB(ze[0] / zen, ze[1] / zen, ze[2] / zen); this.avg = Math.exp(lum / lw); this.sunVis = vw ? vis / vw : 1;
   }
 }

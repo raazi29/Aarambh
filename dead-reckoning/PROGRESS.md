@@ -61,6 +61,21 @@ The side-by-side pictures are in `shots/`.
 Scored by a new reviewer who saw only the pictures. A different reviewer gave an earlier, smaller set of the same round 5.8,
 so part of the gain may be the reviewer. The target of 9 is not met in any category.
 
+### Round 3, final set (average 7.1; 6.9 without the interface)
+
+| Shot | Wave shape | Water colour | Foam, spray | Sky, light | Ship detail | Materials | Port | Scale | Interface |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 6 | 6.5 | 6 | 6.5 | 7 | 6.5 | n/a | 7.5 | 8.5 |
+| 2 | 6 | 6 | 5.5 | 6.5 | 7 | 6.5 | n/a | 6.5 | 9 |
+| 3 | 7 | 7.5 | 6.5 | 7 | 7.5 | 7 | 7.5 | 7.5 | 9 |
+| 4 | 6.5 | 6 | 6 | 7.5 | 7 | 6.5 | 7 | 7 | 9 |
+| 5 | 7 | 7 | 6.5 | 7.5 | 7.5 | 7 | 7 | 7.5 | 8.5 |
+| 6 | 7 | 7 | 6.5 | 7.5 | 7 | 6.5 | 7 | 7.5 | 8.5 |
+| 7 | 7 | 7 | 6.5 | 6.5 | 7.5 | 7 | 7 | 7.5 | 8.5 |
+| 8 | 7 | 7 | 6.5 | 7.5 | 7 | 6.5 | 7 | 7.5 | 8.5 |
+
+Scored by a third reviewer on new screenshots; `shots/` holds these pictures. Only the interface reaches 9, in shots 2, 3 and 4.
+
 <!-- SCORES -->
 
 ## Where the game differs from the images on purpose
@@ -146,5 +161,11 @@ before the time limit, and the jump figures were not saved, so those clips were 
 - Known and not fixed: stern churn too white and sea too dark in shot 4; a faint horizon line and no old wake trails in
   shot 5; far-side water too white in shot 2; sunlit containers too tan in shot 3; faint sun rays in shot 1; tug nearly
   side-on with a weak wake in shot 8.
+- After the first full set of the round: finer spray drops, brighter sea and wider sun path in shot 4, visible hull plating,
+  mouse and keyboard moved off the switch panels, shot 5 moved 20 m up the channel so no buoy lines up with the funnel.
+- Next, worst first: shot 2's bow spray is one opaque patch and should be thin sheets; shot 2's whitecaps are spread too
+  evenly; shot 1's bow splash is grainy columns; shot 4's water is too grey-brown; clouds in shots 3 and 7 smear sideways.
+- Smaller defects: the waterline steps along the hull near the stern in shot 2; stiff far-side bow wave and loose spray
+  puffs in shot 7; compass dome shows no card in shot 8; a green buoy touches the far anchor in shot 3.
 
 <!-- LOG -->

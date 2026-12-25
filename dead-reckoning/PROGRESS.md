@@ -28,7 +28,7 @@ the two apart. Scores are never raised without a new screenshot.
 | 7 | 5 | 5 | 4 | 5.5 | 5.5 | 4.5 | 5 | 6 | 8 |
 | 8 | 4 | 4.5 | 3.5 | 5.5 | 4.5 | 4.5 | 5 | 6 | 6.5 |
 
-### Round 2 (last full set, average 5.8; 5.5 without the interface)
+### Round 2 (average 5.8; 5.5 without the interface)
 
 | Shot | Wave shape | Water colour | Foam, spray | Sky, light | Ship detail | Materials | Port | Scale | Interface |
 |---|---|---|---|---|---|---|---|---|---|
@@ -44,6 +44,22 @@ the two apart. Scores are never raised without a new screenshot.
 The target of 9 is not met in any category. An earlier set in the same round scored 5.7. Shots 1, 2 and 8 were
 taken again after this scoring, for the window seals and the floating anchor, and have not been rescored.
 The side-by-side pictures are in `shots/`.
+
+### Round 3, first full set (average 6.8; 6.6 without the interface)
+
+| Shot | Wave shape | Water colour | Foam, spray | Sky, light | Ship detail | Materials | Port | Scale | Interface |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 7 | 6.5 | 6.5 | 6 | 6.5 | 6 | n/a | 7.5 | 8.5 |
+| 2 | 7 | 7 | 5.5 | 6 | 6.5 | 6 | n/a | 7.5 | 8.5 |
+| 3 | 6.5 | 6 | 6 | 6 | 7 | 6.5 | 6.5 | 7 | 8.5 |
+| 4 | 6 | 5.5 | 6 | 7 | 6.5 | 6 | 6.5 | 7.5 | 8.5 |
+| 5 | 7 | 6.5 | 6 | 7 | 7.5 | 7 | 7 | 7.5 | 8.5 |
+| 6 | 6.5 | 6.5 | 6.5 | 7 | 7 | 6.5 | 7 | 7.5 | 8.5 |
+| 7 | 7 | 6.5 | 6.5 | 6.5 | 7 | 6.5 | 6.5 | 7.5 | 8.5 |
+| 8 | 6.5 | 6 | 6 | 7 | 6 | 6 | 6.5 | 7.5 | 8 |
+
+Scored by a new reviewer who saw only the pictures. A different reviewer gave an earlier, smaller set of the same round 5.8,
+so part of the gain may be the reviewer. The target of 9 is not met in any category.
 
 <!-- SCORES -->
 

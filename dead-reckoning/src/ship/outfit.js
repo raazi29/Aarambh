@@ -15,7 +15,10 @@ function decks(b) {
   strip(-149.9, 116, 60, DECK, 0.03, 'deck', DECKR); strip(112.5, 148.6, 30, FCS, 0.05, 'deck', DECKR);
   b.collide(0, DECK - 0.25, 17, 37, 0.5, 266); b.collide(0, FCS - 0.25, -130.5, 37, 0.5, 36);
   // step between the decks
-  b.quad([-hb(112.5, FCS), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3); for (const sd of [-1, 1]) { const x = sd * (hb(112, DECK) - 0.95); b.stair(x, DECK, -106.4, x, FCS, -112.45, 0.9, { scolor: 0x8a4336, color: 0x6b352b }); }
+  b.quad([-hb(112.5, DECK), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3);
+  // the rising side plating between the main deck rail and the forecastle bulwark is solid
+  for (const sd of [-1, 1]) { for (let q = 102.4; q < 112.3; q += 1) { const x0 = hb(q + 1, DECK) - 0.16, x1 = hb(q, FCS) + 0.4; b.collide((sd * (x0 + x1)) / 2, 16.75, -(q + 0.5), x1 - x0, 7.5, 1.02); } b.collide(sd * (hb(113, FCS) + 0.1), 19.8, -113.25, 0.5, 1.4, 1.75); }
+  for (const sd of [-1, 1]) { const x = sd * (hb(112, DECK) - 0.95); b.stair(x, DECK, -106.4, x, FCS, -112.45, 0.9, { scolor: 0x8a4336, color: 0x6b352b }); }
 }
 function sideRails(b) {
   for (const sd of [-1, 1]) {

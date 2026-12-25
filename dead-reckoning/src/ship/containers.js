@@ -19,9 +19,10 @@ export function logoAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return (atlas = t);
 }
 // weathered liveries: [colour, weight]
-const PAL = [[[0.23, 0.054, 0.034], 17], [[0.27, 0.080, 0.040], 14], [[0.15, 0.040, 0.027], 8], [[0.020, 0.052, 0.100], 11], [[0.045, 0.115, 0.180], 12], [[0.42, 0.405, 0.36], 13], [[0.24, 0.27, 0.28], 11], [[0.33, 0.128, 0.050], 6], [[0.33, 0.23, 0.10], 2], [[0.045, 0.155, 0.17], 5], [[0.13, 0.25, 0.29], 7], [[0.042, 0.105, 0.068], 4]];
+const PAL = [[[0.23, 0.054, 0.034], 21], [[0.27, 0.080, 0.040], 17], [[0.15, 0.040, 0.027], 11], [[0.020, 0.052, 0.100], 11], [[0.045, 0.115, 0.180], 12], [[0.33, 0.315, 0.28], 9], [[0.19, 0.22, 0.23], 9], [[0.33, 0.128, 0.050], 6], [[0.30, 0.20, 0.08], 2], [[0.045, 0.155, 0.17], 5], [[0.10, 0.20, 0.24], 6], [[0.042, 0.105, 0.068], 4]];
+for (const p of PAL) { const l = p[0][0] * 0.3 + p[0][1] * 0.6 + p[0][2] * 0.1; p[2] = p[0].map(v => (v + (l - v) * 0.2) * 0.86); } // sun-faded, matt
 const TOT = PAL.reduce((a, p) => a + p[1], 0);
-export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[0]; } return PAL[0][0]; }
+export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[2]; } return PAL[0][2]; }
 
 export function containerMaterial(o = {}) {
   return patch(new THREE.MeshStandardMaterial(), { key: 'cont' + (o.key || ''), uniforms: { uLogo: { value: logoAtlas() } },

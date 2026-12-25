@@ -37,7 +37,7 @@ export function makeHull(q) {
      float dec(vec2 p, vec4 r, vec4 uv, float flip){ vec2 q=(p-r.xy)/r.zw; vec2 fw=fwidth(p)/r.zw; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 0.; if(flip<0.) q.x=1.-q.x; return texture(uDecal,vec2(mix(uv.x,uv.z,q.x),1.-mix(uv.w,uv.y,q.y))).r; }`,
     color: `
     vec3 q=vLP; float s=-q.z; float sd=sign(q.x); vec3 an=normalize(vLN); bool inner=!gl_FrontFacing; 
-    vec3 navy=vec3(.0120,.0250,.0400), red=vec3(.225,.056,.042); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
+    vec3 navy=vec3(.0105,.0165,.0240), red=vec3(.225,.056,.042); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
     float st=texture(uNoise,vec2(u*.045,q.y*.012)).a, st2=texture(uNoise,vec2(u*.21+.3,q.y*.03)).a, st3=texture(uNoise,vec2(u*.9+.3,q.y*.06)).a, bl=texture(uNoise,vec2(u*.011,q.y*.02+.4)).r;
     float wl=3.1+(g2.b-.5)*.05; float isRed=smoothstep(wl+.04,wl-.04,q.y);
     // plating: seams every 2.9 m high, 11.6 m long, staggered
@@ -72,7 +72,7 @@ export function makeHull(q) {
     if(inner){ c=vec3(.165,.062,.050)*(.7+.5*g2.b); c=mix(c,rc,smoothstep(.75,1.,g1.r*.6+g2.r*.5)*.7); }
     roughnessFactor=mix(.33,.34,isRed)+(g2.b-.5)*.02+(bl-.5)*.02+ru*.10-wetL*.20; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
     // plate distortion between frames
-    hgtH=inner?0.:1.; hTint=inner?vec3(1.):mix(vec3(.46,.66,.92),vec3(1.,.50,.40),isRed); hU=vec2(u,q.y); hE=max(.35,length(fp)*1.5);`,
+    hgtH=inner?0.:1.; hTint=inner?vec3(1.):mix(vec3(.50,.58,.70),vec3(1.,.50,.40),isRed); hU=vec2(u,q.y); hE=max(.35,length(fp)*1.5);`,
     light: `reflectedLight.directSpecular*=hTint; radiance*=hTint;`,
     normal: `if(hgtH>.5){ float h0=dent(hU); vec2 gr=vec2(dent(hU+vec2(hE,0.))-h0,dent(hU+vec2(0.,hE))-h0)/hE; mat3 R=mat3(viewMatrix)*transpose(mat3(uShipInv)); normal=normalize(normal-R*vec3(0.,gr.y,-gr.x)*.42); }`,
   });

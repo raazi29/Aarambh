@@ -32,7 +32,7 @@ export class Game {
     await progress(0.15, 'Raising the sea'); this.sim = new OceanSim(gp, { N: q.N, float32: q.f32 });
     const ht = hullTable(); this.hullTex = gp.tex2D(ht.w, ht.h, 'r32f', { data: ht.d }); this.wake = new WakeSim(gp, tex, this.hullTex, s => hb(s, 0.6), q);
     await progress(0.3, 'Building the weather'); this.sky = new Sky(gp, tex, q); this.w = new Weather();
-    U.uPano.value.sourceTexture = this.sky.pano.t; U.uNoise.value.sourceTexture = tex.noise.t; U.uGrunge.value.sourceTexture = tex.grunge.t; U.uPanoLod.value = Math.log2(q.panoW / 24); U.uSH.value = this.sky.sh;
+    U.uPano.value.sourceTexture = this.sky.pano.t; U.uNoise.value.sourceTexture = tex.noise.t; U.uGrunge.value.sourceTexture = tex.grunge.t; U.uPanoLod.value = Math.log2(this.sky.W / 24); U.uSH.value = this.sky.sh;
     this.reset();
     this.ocean = new Ocean(this.sim, this.wake, tex, this.sky, q); this.scene.add(this.ocean.mesh); this.shadows = new SunShadows(q.shadow); this.fs = new FS(); this.post = new Post(r, this.fs, q); this.makeDome();
     await progress(0.4, 'Laying the keel'); this.ship = new Ship(this); this.scene.add(this.ship.group);

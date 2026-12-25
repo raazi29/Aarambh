@@ -38,10 +38,12 @@ float cloudD(vec3 p,float h,float lod,int mode){
   return clamp(f*mix(6.,2.2,uCSoft),0.,1.)*smoothstep(0.,.07,hb)*uCloud.y; }
 `;
 
+// panorama width and the strips one live refresh is split into: a wider sky in more strips costs the same per frame
+const PANO = { high: [5120, 128], medium: [4096, 96], phone: [1536, 72] };
 export class Sky {
   constructor(gp, tex, q) {
     this.gp = gp; this.tex = tex; this.q = q; const gl = gp.gl;
-    this.W = q.panoW; this.H = q.panoW / 4;
+    [this.W, this.strips] = PANO[q.name] || [q.panoW, q.panoStrips]; this.H = this.W / 4;
     this.n3 = make3D(gp, q.noise3D);
     this.lut = gp.tex2D(256, 128, 'rgba16f', { wrapS: gl.REPEAT });
     this.pano = gp.tex2D(this.W, this.H, 'rgba16f', { mips: true, wrapS: gl.REPEAT });
@@ -123,7 +125,7 @@ export class Sky {
   update(w, cam, dt, full = 0, skip = false) {
     const { gp } = this; this._w = w;
     this.off.x -= w.windTo[0] * w.windMs * 1.6 * dt; this.off.z -= w.windTo[1] * w.windMs * 1.6 * dt; this.off.y += w.roll * dt * 6;
-    const u = this.uniforms(w, cam); const nStrip = full ? 1 : this.q.panoStrips;
+    const u = this.uniforms(w, cam); const nStrip = full ? 1 : this.strips;
     if (full || this.strip === 0) {
       const t = this.sunT(w.cbase + w.cthick * 0.5, w.sunDir.y, w.mie), g = this.sunT(20, w.sunDir.y, w.mie);
       { const g = w.glow; t[0] *= 1 + 0.08 * g; t[1] *= 1 - 0.04 * g; t[2] *= 1 + 0.02 * g; } this.sunC.setRGB(...t).multiplyScalar(w.sunE); this.sunGround.setRGB(...g).multiplyScalar(w.sunE);

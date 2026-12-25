@@ -19,7 +19,7 @@ vec3 shIrr(vec3 n){ return max(vec3(0.),(uSH[0]*0.886227+ (uSH[1]*n.y+uSH[2]*n.z
 vec3 panoL(vec3 d,float lod){ vec3 c=textureLod(uPano,dirToPano(vec3(d.x,abs(d.y),d.z)),lod).rgb; return d.y<0.? mix(c,c*vec3(.18,.22,.24),smoothstep(0.,-.12,d.y)):c; }
 /* low sun shining through the haze: a golden glow that pools round the sun and along the horizon */ vec3 halo(vec3 d){ float a=acos(clamp(dot(d,uSunDir),-1.,1.)); return uHalo*(1.5*exp(-a*24.)+.80*exp(-a*7.5)+.13*exp(-a*2.2))*mix(.50,1.,exp(-abs(d.y)*4.5)); }
 vec3 hazeCol(vec3 d){ return textureLod(uPano,dirToPano(normalize(vec3(d.x,max(d.y,0.)+.022,d.z))),4.).rgb*uHazeTint+halo(vec3(d.x,max(d.y,0.),d.z))*.55; }
-float hazeF(float dist,float y0,float y1){ float H=420.; float a=exp(-max(y0,0.)/H),b=exp(-max(y1,0.)/H); dist*=dist/(dist+700.); /* clear air close by, haze only with distance */ return 1.-exp(-dist*uHazeD*.5*(a+b)); }
+float hazeF(float dist,float y0,float y1){ float H=420.; float a=exp(-max(y0,0.)/H),b=exp(-max(y1,0.)/H); return 1.-exp(-dist*uHazeD*.5*(a+b)); }
 vec3 haze(vec3 c,vec3 wp){ vec3 v=wp-uCam; float d=length(v); return mix(c,hazeCol(v/d),hazeF(d,uCam.y,wp.y)); }
 `;
 export const SHADOW_GLSL = `

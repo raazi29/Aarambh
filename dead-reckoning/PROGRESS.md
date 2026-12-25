@@ -102,7 +102,7 @@ Results on 25 December, on the final version of round 3: 38 of 38 pass in `check
 handling and storm levels, 3 camera and command runs), with no console errors. Phone layout: no small, overlapping or
 off-screen buttons. Motion: bow and wake clips recorded and viewed; the ship and camera move smoothly in the bow clip. They
 showed black dashes in rain, which are now fixed (53 black pixels in the test frame before, 1 after, none at force 12). The
-rain fix came after the 38 checks. Sea, walk and storm clips were not recorded again in this round.
+rain fix came after the 38 checks; the camera and storm part was run again after it. Sea, walk and storm clips were not recorded again in this round.
 
 ## Blockers
 

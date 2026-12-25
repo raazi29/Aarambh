@@ -49,7 +49,11 @@ export class WakeSim {
         float run=s+c.w; vec2 sdv=vec2(sign(n)*.31+c.y,sign(n)*.17); if(U>1.){ float xs=x/mix(.34,1.,big), wd=mix(.38,1.,big); float hs=hbreadth(i,clamp(s,-a.x,c.z)), e4=an-hs; float n4=texture(uNoise,(p+uCenM)/83.).g; float sp=clamp(U/5.,0.,1.3);
           float al=run+e4*.9; float L1=texture(uNoise,vec2(al/160.,e4/150.)+sdv).r, L2=texture(uNoise,vec2(al/40.+.6,e4/44.)+sdv).g; float lobe=smoothstep(.46,.60,L1*.62+L2*.38);
           float o2=(3.+xs*.082+(L1-.5)*14.*smoothstep(10.,70.,xs))*wd, w2=(3.2+xs*.036)*wd, d2=(e4-o2)/w2; float bd=(d2>0.?exp(-d2*d2*3.2):exp(-d2*d2*1.1))*step(-1.,e4); float la_=smoothstep(4.,26.,xs)*exp(-max(xs-120.,0.)/240.)*sp;
-          Lc=max(Lc,bd*la_*(.06+.98*lobe)); B=max(B,bd*la_*(.10+.80*lobe)); float dc=(d2-.30)/.42; E=max(E,exp(-dc*dc)*smoothstep(3.,18.,xs)*exp(-max(xs-45.,0.)/75.)*sp*smoothstep(.42,.62,L1*.35+L2*.45+n2*.2)*1.15);
+          float o3=o2+w2*1.05, fillB=smoothstep(o3+w2*.55,o3-w2*.35,e4)*step(-1.,e4), lf=smoothstep(4.,30.,xs)*exp(-max(xs-300.,0.)/260.)*sp*mix(1.,smoothstep(-1.,7.,e4+(n1-.5)*6.),smoothstep(0.,8.,-a.x-s)); // broken water fills the whole band from the hull out to the edge
+          float mott=smoothstep(.47,.62,L1*.46+L2*.40+n2*.14); Lc=max(Lc,fillB*lf*(.08+.66*mott)); B=max(B,fillB*lf*(.04+.80*mott)); E=max(E,fillB*lf*.50*smoothstep(.70,.95,mott*.65+n2*.35)*exp(-max(xs-300.,0.)/90.));
+          float o4=(5.+xs*.20+(L1-.5)*9.*smoothstep(10.,70.,xs))*wd, d4=(e4-o4)/((1.5+xs*.006)*wd); float rg=(d4>0.?exp(-d4*d4*2.2):exp(-d4*d4*.5))*smoothstep(12.,40.,xs)*exp(-max(xs-170.,0.)/130.)*sp; H+=rg*.55*wd; E=max(E,rg*.95*smoothstep(.50,.60,L2*.6+n1*.4)); Lc=max(Lc,rg*.7*smoothstep(.44,.58,L2*.6+n1*.4)); // the diverging wave outside it breaks here and there
+          // punching into a head sea the bow throws a big breaking crest out along each side
+          float sl_=smoothstep(2.75,3.2,sz)*uSeaR; if(sl_>0.){ float o5=(6.+xs*1.55+(n4-.5)*24.*smoothstep(8.,40.,xs))*wd, w5=(8.+xs*.10)*wd, d5=(e4-o5)/w5; float ev=sl_*smoothstep(0.,14.,xs)*exp(-max(xs-56.,0.)/16.)*(.60+.9*n4); H+=7.*ev*(d5>0.?exp(-d5*d5*2.6):exp(-d5*d5*.6)); float in5=smoothstep(.5,-.6,d5)*exp(min(d5+1.,0.)*.55)*step(-1.,e4); E=max(E,ev*exp(-d5*d5*1.5)*1.5*smoothstep(.34,.56,L2*.45+n1*.3+n2*.25)); E=max(E,ev*in5*.55*smoothstep(.45,.65,L1*.4+n1*.3+n2*.3)); Lc=max(Lc,ev*in5*(.35+.65*mott)); B=max(B,ev*in5*.8); }
           if(sz>.01){ float ft=.5+max(xs-14.,0.)*.175+mix(4.2+.10*xs,1.5+1.05*sz+.018*xs,smoothstep(20.,33.,xs)); float ap_=smoothstep(6.5,-1.5,e4/wd-ft+(n1-.5)*7.+(n2-.5)*5.)*step(-1.,e4)*smoothstep(-3.,5.,xs)*exp(-max(xs-40.,0.)/45.)*clamp(sz,0.,1.); Lc=max(Lc,ap_*.92); E=max(E,ap_*smoothstep(3.,-1.,e4/wd-ft+(n2-.5)*6.)*(.35+.6*n3)); B=max(B,ap_*.9); } // lace thrown out at the foot of the breaking wave
           if(s>-a.x-4.) Lc=max(Lc,smoothstep(7.5*wd,.6,e4+(n1-.5)*5.*wd)*step(-1.,e4)*sp*.60*smoothstep(.50,.66,L2*.6+n2*.4)*smoothstep(0.,14.,xs));
           // in a seaway the hull slams a wide apron of broken water out along both sides
@@ -57,21 +61,22 @@ export class WakeSim {
         // turbulent boundary layer along the sides
         float e2=an-hb; if(abs(s)<a.x&&e2>-1.){ float wl=mix(1.6,4.5,smoothstep(a.x,-a.x,s))*mix(.45,1.,big); float ts=smoothstep(wl,wl*.2,e2+ (n1-.5)*wl*1.6); E=max(E,ts*(.05+.80*smoothstep(.50,.78,n2*.7+n3*.45))*k*mix(.85,.55,big)); B=max(B,ts*.35*k); }
         // propeller race and transom wake
-        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float xp=max(xa,0.); float wa=(a.y*mix(.85,.56,big)+xp*mix(.13,.085,big)+(n1-.5)*4.5*big); float q=an/max(wa,.1); float w=max(b.w,k*.75);
+        float xa=-a.x-s; if(xa>-6.*big&&xa<a.x*4.){ float xp=max(xa,0.); float wa=(a.y*mix(.85,.74,big)+xp*mix(.13,.10,big)+(n1-.5)*4.5*big); float q=an/max(wa,.1); float w=max(b.w,k*.75);
           float r1=texture(uNoise,vec2(run/80.+.1,n/52.+c.y)).r, r2=texture(uNoise,vec2(run/40.+.6,n/30.+c.y)).g; float boil=smoothstep(.40,.62,r1*.45+r2*.35+n2*.20); float core=smoothstep(1.12,.55,q); float rim=exp(-pow((q-.82)*3.4,2.)); // the race boils up in the middle and rolls under at both rims
-          float near_=exp(-xp/(26.*big+6.)); E=max(E,w*(core*near_*(.30+.95*boil)+rim*exp(-xp/(44.*big+6.))*(.25+.95*boil))); B=max(B,smoothstep(1.35,.3,q)*w*1.35*exp(-xp/(a.x*1.5))*(.55+.45*boil)); Lc=max(Lc,smoothstep(1.35,.6,q)*(.12+.90*boil)*exp(-xp/(a.x*1.8))*clamp(w*1.4,0.,1.));
+          float near_=exp(-xp/(44.*big+6.)); E=max(E,w*(core*near_*(.30+.95*boil)+rim*exp(-xp/(44.*big+6.))*(.25+.95*boil))); B=max(B,smoothstep(1.35,.3,q)*w*1.35*exp(-xp/(a.x*1.5))*(.55+.45*boil)); Lc=max(Lc,smoothstep(1.35,.6,q)*(.12+.90*boil)*exp(-xp/(a.x*1.8))*clamp(w*1.4,0.,1.));
           H+=core*near_*w*((r2-.5)*1.7+(n2-.5)*1.1)*mix(.45,1.,big)+rim*near_*w*.35*big; }
        }
        vec2 ed=abs(vUv-.5)*2.; float f=1.-smoothstep(.86,.99,max(ed.x,ed.y)); o=vec4(H*f,E,B,Lc*f); }`);
     this.pSlope = gp.program('wslope', `uniform sampler2D uRaw; uniform float uTx; layout(location=0) out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 m=textureSize(uRaw,0)-1; 
       #define T(a,b) texelFetch(uRaw,clamp(p+ivec2(a,b),ivec2(0),m),0).r
       vec4 c=texelFetch(uRaw,p,0); o=vec4(c.r,(T(1,0)-T(-1,0))/(2.*uTx),(T(0,1)-T(0,-1))/(2.*uTx),c.g); }`);
-    this.pFoam = gp.program('foamsim', `uniform highp sampler2DArray uPrev,uDisp,uDeriv; uniform sampler2D uWake,uNoise; uniform int uF; uniform float uLay,uTexel,uDt,uChop,uWakeSpan,uClear; uniform ivec2 uC,uCp; uniform vec4 uMx,uMz; uniform vec2 uWc; uniform vec4 uBrk; // hi, lo, tauFresh, tauLace
+    this.pFoam = gp.program('foamsim', `uniform highp sampler2DArray uPrev,uDisp,uDeriv; uniform sampler2D uWake,uNoise; uniform int uF; uniform float uLay,uTexel,uDt,uChop,uWakeSpan,uClear; uniform ivec2 uC,uCp; uniform vec4 uMx,uMz; uniform vec2 uWc; uniform float uHsF; uniform vec4 uBrk; // hi, lo, tauFresh, tauLace
       uniform vec4 uPatch; layout(location=0) out vec4 o;
-      void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.); float xz=0.; float h=0.;
-       for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; }
+      void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 o0=uC-uF/2; ivec2 r=(p-o0)%uF; r+=ivec2(r.x<0?uF:0,r.y<0?uF:0); ivec2 w=o0+r; vec2 rel=(vec2(w-uC)+.5)*uTexel; vec4 dv=vec4(0.), dB=vec4(0.); float xz=0., xB=0.; float h=0.;
+       for(int i=0;i<3;i++){ vec3 uv=vec3(rel.x/uPatch[i]+uMx[i],rel.y/uPatch[i]+uMz[i],float(i)); float ld=max(0.,log2(uTexel/(uPatch[i]/256.))); vec4 a=textureLod(uDeriv,uv,ld), b=textureLod(uDisp,uv,ld); dv+=a; xz+=b.a; h+=b.g; if(i==1){ dB=dv; xB=xz; } }
        float jx=1.+uChop*dv.z, jz=1.+uChop*dv.w, jo=uChop*xz; float tr=.5*(jx+jz); float ev=tr-sqrt(max(0.,.25*(jx-jz)*(jx-jz)+jo*jo));
        float nz=texture(uNoise,rel/61.+vec2(uMx.x,uMz.x)*33.).r; float off=(nz-.5)*.16+float(uLay)*.045, br=uBrk.x<-5.?0.:smoothstep(uBrk.x+off,uBrk.y+off,ev);
+       if(uHsF>2.&&uBrk.x>0.){ /* the long waves themselves topple: few, broad crests that leave a trail of lace */ float kx=1.+uChop*dB.z, kz=1.+uChop*dB.w, ko=uChop*xB, tq=.5*(kx+kz); float eB=tq-sqrt(max(0.,.25*(kx-kz)*(kx-kz)+ko*ko)); float n5=texture(uNoise,rel/173.+vec2(uMx.x,uMz.x)*11.5792).g; br=max(br,smoothstep(.77,.65,eB+(n5-.5)*.30+(nz-.5)*.12)*smoothstep(.05,.24,h/uHsF)*smoothstep(2.,4.,uHsF)); }
        vec4 wk=vec4(0.); vec2 wu=(rel-uWc)/uWakeSpan+.5; if(all(greaterThan(wu,vec2(.002)))&&all(lessThan(wu,vec2(.998)))) wk=textureLod(uWake,wu,0.);
        ivec2 q=w-(uCp-uF/2); bool ok=uClear<.5&&all(greaterThanEqual(q,ivec2(0)))&&all(lessThan(q,ivec2(uF))); vec4 pv=ok?texelFetch(uPrev,ivec3(p,int(uLay)),0):vec4(br,br*.8,0.,0.);
        if(ok){ int L=int(uLay); vec4 av=.25*(texelFetch(uPrev,ivec3((p+ivec2(1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(uF-1,0))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,1))%uF,L),0)+texelFetch(uPrev,ivec3((p+ivec2(0,uF-1))%uF,L),0)); pv=mix(pv,av,clamp(uDt*.35/uTexel,0.,.3)); }
@@ -97,7 +102,7 @@ export class WakeSim {
       this.acc[l] += dt; if (!this.force && this.tick % 2 !== l) continue;
       const ddt = this.acc[l]; this.acc[l] = 0;
       const ft = this.fTexel[l], C = [Math.round(center.x / ft), Math.round(center.z / ft)], P = this.fprev[l] || C; const wx = C[0] * ft, wz = C[1] * ft; const i = this.pp[l];
-      gp.run(this.pFoam, [{ tex: this.foam[1 - i], layer: l }], [0, 0, this.F, this.F], { uPrev: this.foam[i], uDisp: ocean.disp, uDeriv: ocean.deriv, uWake: this.raw, uNoise: this.tex.noise, uF: this.F, uLay: l, uTexel: ft, uDt: ddt, uChop: ocean.chop, uWakeSpan: this.span, uClear: this.fprev[l] ? 0 : 1, uC: C, uCp: P, uPatch: PATCH, uMx: PATCH.map(L => mod(wx / L, 1)), uMz: PATCH.map(L => mod(wz / L, 1)), uWc: [cx - wx, cz - wz], uBrk: brk });
+      gp.run(this.pFoam, [{ tex: this.foam[1 - i], layer: l }], [0, 0, this.F, this.F], { uPrev: this.foam[i], uDisp: ocean.disp, uDeriv: ocean.deriv, uWake: this.raw, uNoise: this.tex.noise, uF: this.F, uLay: l, uTexel: ft, uDt: ddt, uChop: ocean.chop, uWakeSpan: this.span, uClear: this.fprev[l] ? 0 : 1, uC: C, uCp: P, uPatch: PATCH, uMx: PATCH.map(L => mod(wx / L, 1)), uMz: PATCH.map(L => mod(wz / L, 1)), uWc: [cx - wx, cz - wz], uBrk: brk, uHsF: ocean.hs || 0 });
       this.pp[l] = 1 - i; this.fprev[l] = C; this.fc[l] = [wx, wz];
       // publish into the sampled array (mipmapped)
       const gl = gp.gl; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, gp.target([{ tex: this.foam[1 - i], layer: l }])); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.cur.t); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, l, 0, 0, this.F, this.F);

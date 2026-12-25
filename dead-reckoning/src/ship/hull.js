@@ -32,31 +32,34 @@ export function makeHull(q) {
   for (let i = 0; i < NB; i++) for (let j = 0; j < MB; j++) { const a = ob + i * (MB + 1) + j, b = a + MB + 1; I.push(a, b + 1, b, a, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const mat = patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), { key: 'hull', uniforms: { uDecal: { value: decals() } },
-    pars: `uniform sampler2D uDecal; uniform mat4 uShipInv; vec3 hN; float hgtH; vec2 hU; float hE; float dent(vec2 p){ return texture(uNoise,vec2(p.x*.019,p.y*.043)).r*.075+texture(uNoise,vec2(p.x*.071+.2,p.y*.11)).r*.018+.0016*cos(p.x*6.28318/3.1); }
+    pars: `uniform sampler2D uDecal; uniform mat4 uShipInv; vec3 hN; float hgtH; vec2 hU; float hE; float dent(vec2 p){ return texture(uNoise,vec2(p.x*.019,p.y*.043)).r*.045+texture(uNoise,vec2(p.x*.071+.2,p.y*.11)).r*.018+.0016*cos(p.x*6.28318/3.1); }
      float box2(vec2 p,vec2 b,float r){ vec2 d=abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
      float dec(vec2 p, vec4 r, vec4 uv, float flip){ vec2 q=(p-r.xy)/r.zw; vec2 fw=fwidth(p)/r.zw; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) return 0.; if(flip<0.) q.x=1.-q.x; return texture(uDecal,vec2(mix(uv.x,uv.z,q.x),1.-mix(uv.w,uv.y,q.y))).r; }`,
     color: `
     vec3 q=vLP; float s=-q.z; float sd=sign(q.x); vec3 an=normalize(vLN); bool inner=!gl_FrontFacing; 
-    vec3 navy=vec3(.0225,.031,.043), red=vec3(.250,.080,.056); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
+    vec3 navy=vec3(.0125,.0235,.043), red=vec3(.330,.066,.042); vec4 g1=tri(uGrunge,q,an,.043), g2=tri(uGrunge,q,an,.29), g3=tri(uGrunge,q,an,1.3); float u=s+q.x*.3;
     float st=texture(uNoise,vec2(u*.045,q.y*.012)).a, st2=texture(uNoise,vec2(u*.21+.3,q.y*.03)).a, st3=texture(uNoise,vec2(u*.9+.3,q.y*.06)).a, bl=texture(uNoise,vec2(u*.011,q.y*.02+.4)).r;
     float wl=3.1+(g2.b-.5)*.05; float isRed=smoothstep(wl+.04,wl-.04,q.y);
     // plating: seams every 2.9 m high, 11.6 m long, staggered
     float pr=floor((q.y+11.5)/2.9); vec2 pl=vec2(fract(u/11.6+pr*.37)*11.6,fract((q.y+11.5)/2.9)*2.9); vec2 fp=fwidth(vec2(u,q.y))+1e-4; float sm=min(min(pl.x,11.6-pl.x)/max(fp.x,.018),min(pl.y,2.9-pl.y)/max(fp.y,.018)); float seam=(1.-smoothstep(.0,1.3,sm))*clamp(.03/max(fp.x,fp.y),.12,1.); vec2 pid=floor(vec2(u/11.6+pr*.37,pr)); float pt=fract(sin(dot(pid,vec2(12.98,78.23)))*43758.5);
-    navy*=.86+.28*pt; navy=mix(navy,navy*vec3(1.75,1.7,1.6)+.007,smoothstep(.40,.85,bl)*.6); navy=mix(navy,navy+vec3(.026,.028,.030),smoothstep(.55,.95,st*.6+st2*.4)*.6);
-    red*=.80+.30*pt; red=mix(red,vec3(.17,.085,.066),smoothstep(.35,.8,bl)*.55); red=mix(red,vec3(.30,.13,.10),smoothstep(.5,.9,st2)*.35);
-    vec3 c=mix(navy,red,isRed); c*=.80+.40*g1.b*.6+.40*g2.b*.4; c*=1.-.35*seam;
+    navy*=.84+.32*pt; navy=mix(navy,navy*vec3(1.35,1.38,1.40)+.002,smoothstep(.40,.85,bl)*.6); navy=mix(navy,navy+vec3(.010,.013,.016),smoothstep(.62,.95,st*.45+st3*.5)*.7);
+    red*=.80+.30*pt; red=mix(red,vec3(.23,.062,.046),smoothstep(.45,.85,bl)*.5); red=mix(red,vec3(.38,.13,.095),smoothstep(.55,.9,st3)*.30);
+    vec3 c=mix(navy,red,isRed); c*=.80+.40*g1.b*.6+.40*g2.b*.4; c*=1.-.50*seam;
     // rust: weeping from the deck edge and seams, scars at the bow, tide line
-    float top=smoothstep(3.,13.,q.y); float ru=smoothstep(.66,.92,st2*.55+st*.35+g2.r*.28)*(.35+.65*top); ru=max(ru,smoothstep(.80,.97,g1.r*.5+g2.r*.6)*.85); ru=max(ru,smoothstep(.55,.9,st3*.5+g2.r*.55)*smoothstep(1.4,.0,abs(q.y-3.2))*.55); ru=max(ru,seam*smoothstep(.5,.8,g2.r+st2*.3)*.7);
+    float top=smoothstep(3.,13.,q.y); float ru=smoothstep(.80,1.0,st3*.62+st2*.22+g2.r*.26)*(.15+.60*top); ru=max(ru,smoothstep(.86,1.0,g1.r*.5+g2.r*.6)*.7);
+    // thin runs below the scuppers and freeing ports: one dark-edged streak each, tapering with length
+    { float cw=8.7; float ci=floor(u/cw), rr=fract(sin(ci*91.7+sd*13.1)*4375.5), r2=fract(rr*57.3); float x0=(.2+.6*rr)*cw; float yt=s>104.?mix(12.9,17.6,smoothstep(104.,114.,s)):12.4; float ln=1.6+8.5*r2*r2; float t=clamp((yt-q.y)/ln,0.,1.); float w=mix(.17,.05,t)+max(fp.x,.0)*.6; float dx=abs(fract(u/cw)*cw-x0+(st-.5)*.12*t); float k=smoothstep(w,w*.25,dx)*step(q.y,yt)*(1.-t)*(.45+.55*g3.b); ru=max(ru,k*smoothstep(.15,.5,rr+.25)*.95); c*=1.-.35*smoothstep(.55,.0,dx)*step(q.y,yt)*(1.-t); c+=vec3(.05,.052,.05)*smoothstep(.10+fp.x,.0,abs(dx-.32))*step(q.y,yt)*(1.-t)*step(.6,r2)*step(wl,q.y); }
+    ru=max(ru,smoothstep(.66,.92,st3*.6+g2.r*.45)*smoothstep(.55,.0,abs(q.y-3.3))*.5); ru=max(ru,seam*smoothstep(.5,.8,g2.r+st2*.3)*.7);
     // chafe and rust under the anchors and along the shoulder
     vec2 ap=vec2(s-131.5,q.y-9.); ru=max(ru,smoothstep(3.,.2,abs(ap.x-(9.-q.y)*.10))*smoothstep(1.,-1.,ap.y)*smoothstep(-8.,-1.,ap.y)*smoothstep(.35,.75,st3*.5+g2.r*.5)); 
     vec3 rc=mix(vec3(.20,.080,.030),vec3(.10,.042,.022),g3.b); c=mix(c,rc,clamp(ru,0.,1.)*.80);
     // slime and salt
-    float wetL=smoothstep(1.6+(st2-.5)*1.6,.2,q.y); c=mix(c,c*vec3(.55,.62,.55)+vec3(.0,.006,.003),wetL*.55); c+=vec3(.035)*smoothstep(.62,.95,st3)*smoothstep(8.,3.,q.y)*smoothstep(2.,3.2,q.y)*.6;
+    float wetL=smoothstep(1.6+(st2-.5)*1.6,.2,q.y); c=mix(c,c*vec3(.55,.62,.55)+vec3(.0,.006,.003),wetL*.55); c+=vec3(.022)*smoothstep(.70,.95,st3)*smoothstep(7.,3.,q.y)*smoothstep(2.,3.2,q.y)*.6;
     // markings
     vec2 p2=vec2(s,q.y); float mk=0.; if(abs(q.x)>.4){ mk=max(mk,dec(p2,vec4(134.6-q.y*.0,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(115.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-138.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-1.,-6.,1.5,13.),vec4(.03,.0,.115,1.),sd));
       mk=max(mk,dec(p2,vec4(126.2,4.2,2.3,2.0),vec4(.125,.0,.375,.25),-sd)); mk=max(mk,dec(p2,vec4(116.6,4.5,1.9,1.9),vec4(.39,.0,.61,.25),sd)); for(int i=0;i<4;i++) mk=max(mk,dec(p2,vec4(82.-float(i)*52.,5.2,1.5,2.3),vec4(.68,.0,.86,.25),sd)); }
     if(s<-149.){ mk=max(mk,dec(vec2(q.x,q.y),vec4(-8.4,4.6,16.8,3.7),vec4(.17,.52,1.,.78),1.)); }
-    { float bt=smoothstep(4.6,3.2,q.y)*smoothstep(1.2,2.6,q.y); float sc=smoothstep(.52,.82,texture(uNoise,vec2(u*.021,q.y*.9)).g*.6+g2.g*.45)*bt; c=mix(c,vec3(.27,.20,.175),sc*.5); float fm=smoothstep(.60,.80,texture(uNoise,vec2(u*.05+.7,q.y*.018)).a)*smoothstep(3.2,5.,q.y)*smoothstep(10.5,7.,q.y); c*=1.-.38*fm; c=mix(c,vec3(.085,.09,.092),smoothstep(.6,.85,g2.g*.6+g3.g*.4)*fm*.5); }
+    { float bt=smoothstep(4.6,3.2,q.y)*smoothstep(1.2,2.6,q.y); float sc=smoothstep(.52,.82,texture(uNoise,vec2(u*.021,q.y*.9)).g*.6+g2.g*.45)*bt; c=mix(c,vec3(.27,.17,.145),sc*.16); float fm=smoothstep(.60,.80,texture(uNoise,vec2(u*.05+.7,q.y*.018)).a)*smoothstep(3.2,5.,q.y)*smoothstep(10.5,7.,q.y); c*=1.-.38*fm; c=mix(c,vec3(.085,.09,.092),smoothstep(.6,.85,g2.g*.6+g3.g*.4)*fm*.5); }
     float worn=smoothstep(.15,.55,g2.r*.5+g3.b*.6); c=mix(c,vec3(.62,.62,.58),mk*(.55+.4*worn)*(1.-ru*.7));
     // mooring deck openings in the stern: deep recesses with a lit interior and rails
     vec2 op=vec2(0.); float hole=1e3; if(s<-149.4){ for(int i=-2;i<=2;i++) hole=min(hole,box2(vec2(q.x-float(i)*6.6,q.y-10.35),vec2(i==0?1.9:2.35,1.0),.35)); op=vec2(q.x,q.y-9.35); } else if(s<-134.&&abs(q.x)>8.){ for(int i=0;i<3;i++) hole=min(hole,box2(vec2(s+137.6+float(i)*4.1,q.y-10.35),vec2(1.35,1.0),.35)); op=vec2(s,q.y-9.35); }
@@ -64,7 +67,7 @@ export function makeHull(q) {
     // chocks at the bow
     if(q.y>17.4&&s>108.&&!inner){ float h2=1e3; for(int i=0;i<7;i++){ float cs=110.5+float(i)*5.4+(i>3?-1.2:0.); h2=min(h2,box2(vec2(s-cs,q.y-18.75-smoothstep(130.,150.,s)*.7),vec2(.75,.42),.2)); } c=mix(c,vec3(.16,.055,.03)*(.6+.6*g2.b),smoothstep(.22,.16,h2)); c=mix(c,vec3(.012),smoothstep(.02,-.02,h2)); }
     if(inner){ c=vec3(.165,.062,.050)*(.7+.5*g2.b); c=mix(c,rc,smoothstep(.75,1.,g1.r*.6+g2.r*.5)*.7); }
-    roughnessFactor=mix(.37,.52,isRed)+(g2.b-.5)*.10+(bl-.5)*.10+ru*.35-wetL*.22; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
+    roughnessFactor=mix(.33,.34,isRed)+(g2.b-.5)*.10+(bl-.5)*.10+ru*.35-wetL*.22; roughnessFactor=clamp(mix(roughnessFactor,.22,uWet*.5),.12,.95); metalnessFactor=0.; diffuseColor.rgb=c;
     // plate distortion between frames
     hgtH=inner?0.:1.; hU=vec2(u,q.y); hE=max(.35,length(fp)*1.5);`,
     normal: `if(hgtH>.5){ float h0=dent(hU); vec2 gr=vec2(dent(hU+vec2(hE,0.))-h0,dent(hU+vec2(0.,hE))-h0)/hE; mat3 R=mat3(viewMatrix)*transpose(mat3(uShipInv)); normal=normalize(normal-R*vec3(0.,gr.y,-gr.x)*1.0); }`,

@@ -51,7 +51,7 @@ export function containerMaterial(o = {}) {
      vec3 cc=hs-abs(q); float cast_=step(max(cc.x,.0),.17)*step(cc.y,.125)*step(cc.z,.18); if(cast_>.5){ col*=.55; float hole=step(.05,abs(n.x)>.5?cc.z:cc.x)*step(abs(n.x)>.5?cc.z:cc.x,.12)*step(.03,cc.y)*step(cc.y,.09); col*=1.-hole*.9; }
      // weathering: streaks, grime, chalking, rust from seams and scrapes
      vec4 g1=tri(uGrunge,lp,n,.10), g2=tri(uGrunge,lp,n,.46), g3=tri(uGrunge,lp,n,1.7); vec2 sv=vec2((q.z+q.x)*.33+seed*3.,q.y*.10+seed); float st=texture(uNoise,sv).a; float st2=texture(uNoise,sv*vec2(2.9,1.7)).a; float up=abs(n.y);
-     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.15+.012,.10+.22*g1.b*wr); col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.20*smoothstep(.45,.85,st)*(.4+wr); dk*=mix(.30,1.,smoothstep(-.01,max(.075,px*1.1),edge)); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
+     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.15+.012,.12+.26*g1.b*wr); { float dn=texture(uNoise,vec2((q.z+q.x)*.21+seed*5.,q.y*.27+seed)).r; col*=.90+.22*dn; cBump.z+=(dn-.5)*.0; float bt=smoothstep(.55,.0,q.y+hs.y)*(1.-up); col=mix(col,col*vec3(.62,.52,.44),bt*(.35+.5*wr)); float run=smoothstep(.62,.88,st*.55+st2*.5)*smoothstep(-.6*hs.y,hs.y,q.y)*(1.-up); col=mix(col,vec3(.22,.10,.05),run*.42*wr); if(up>.5){ float pd=smoothstep(.50,.78,g2.r*.55+dn*.5); col=mix(col,col*vec3(.70,.62,.55),pd*.55); col*=1.-.25*smoothstep(.35,.0,min(hs.z-abs(q.z),(hs.x-abs(q.x))*2.)); } } col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.20*smoothstep(.45,.85,st)*(.4+wr); dk*=mix(.30,1.,smoothstep(-.01,max(.075,px*1.1),edge)); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
      float ru=smoothstep(.12,.0,edge)*.34+g1.r*.42+g2.r*.44+(1.-up)*(st2-.5)*.22; ru=smoothstep(1.02-wr*.26,1.15-wr*.20,ru+frame*.08+(1.-dk)*.12); vec3 rc=mix(vec3(.21,.082,.034),vec3(.085,.036,.020),g3.b); col=mix(col,rc,ru*.86); float sc=smoothstep(.75,.95,g2.g)*step(.45,g1.g+wr*.3); col=mix(col,mix(rc,vec3(.3),.4),sc*.35);
      // occlusion from neighbouring stacks: iDep = depth below the neighbour's top on +x,-x,+z,-z (0 = open)
      float dep=n.x>.5?vDep.x:n.x<-.5?vDep.y:n.z>.5?vDep.z:n.z<-.5?vDep.w:-1.; float gp=abs(n.x)>.5?.20:2.1; if(dep>=0.){ float dd=max(0.,dep+hs.y-q.y); if(dep>.01) occl=mix(.03,1.,1./(1.+dd/gp*.9)); }
@@ -76,11 +76,11 @@ export function shadowProxy(list) { const M = new THREE.InstancedMesh(new THREE.
 // ship stowage plan. Returns visible boxes plus the bay table used for collision and lashing bridges.
 export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i * 14.6, fwd: true, i }); for (let i = 0; i < 4; i++) BAYS.push({ s0: -90.6 - CL - i * 14.6, fwd: false, i });
 export function stow(hbf, seed = 11) {
-  const r = rng(seed), out = []; const plan = [4, 5, 5, 6, 6, 6, 6, 6, 6, 5, 5, 4], aft = [6, 6, 6, 6];
+  const r = rng(seed), out = []; const plan = [4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4], aft = [6, 6, 6, 6];
   BAYS.forEach(b => {
     const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = b.fwd && b.i === 11 ? Math.min(nMax, 10) : nMax; /* the foremost bay leaves the forecastle stairs clear */ const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage
-    let k = 0; while (k < b.n) { const w = 1 + Math.floor(r() * 5); const q = r(), v = q < 0.66 ? 0 : q < 0.95 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
+    let k = 0; while (k < b.n) { const w = 1 + Math.floor(r() * 5); const q = r(), v = q < 0.78 ? 0 : q < 0.97 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
     b.x0 = (-(b.n - 1) / 2) * ROW; b.split = Array.from({ length: b.n }, () => r() < 0.2);
   });
   const sorted = BAYS.slice().sort((a, b) => a.s0 - b.s0); const topAt = (b, x) => { if (!b) return 0; const k = Math.round((x - b.x0) / ROW); return k < 0 || k >= b.n ? 0 : b.t[k]; };

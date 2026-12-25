@@ -27,7 +27,7 @@ float gP=0.; // sheet strength at the last sample: how much cloud stands above i
 float cloudD(vec3 p,float h,float lod,int mode){
   if(h<=0.||h>=1.) return 0.;
   float r=length(p.xz), k=WD*log(1.+r/WD)/max(r,1.); vec2 g=p.xz*k+uCamOff+uCloudOff.xz; float sc=uCloud2.y, y=h*uCloud.w*k;
-  float c=uCloud.x-.5+(textureLod(uN2,g/(43000.*sc),0.).r-.5)*1.15+(textureLod(uN2,g.yx/(vec2(15000.,17500.)*sc)+.37,0.).r-.5)*.80+(textureLod(uN2,g/(6100.*sc)+.11,0.).r-.5)*.36; c-=uGap.z*exp((dot(p.xz,uGap.xy)/max(r,1.)-1.)*11.)*smoothstep(1000.,3000.,r)*smoothstep(16000.,6000.,r); c=min(c*1.9,1.3); gP=c; if(c<=0.) return 0.;
+  float c=uCloud.x-.5+(textureLod(uN2,g/(43000.*sc),0.).r-.5)*1.15+(textureLod(uN2,g.yx/(vec2(15000.,17500.)*sc)+.37,0.).r-.5)*.80+(textureLod(uN2,g/(6100.*sc)+.11,0.).r-.5)*.36; c-=uGap.z*exp((dot(p.xz,uGap.xy)/max(r,1.)-1.)*11.)*smoothstep(1000.,3000.,r)*smoothstep(34000.,14000.,r); c=min(c*1.9,1.3); gP=c; if(c<=0.) return 0.;
   vec4 n=n3(vec3(g.x,y*1.15+uCloudOff.y,g.y)/(3000.*sc),0.);
   float er=(1.-n.y)*.62+(1.-n.x)*.38;
   if(mode==2){ float N=float(textureSize(uN3,0).x); vec3 u=vec3(g.x,y*1.15+uCloudOff.y,g.y); vec4 e=textureLod(uN3,u/(1150.*sc)+.3,max(log2(max(lod*k,1.)*N/1150.),0.)), e2=textureLod(uN3,u/430.+.6,max(log2(max(lod*k,1.)*N/430.),0.)); float el=atan(p.y,r); vec4 a=textureLod(uN3,vec3(atan(p.z,p.x)*1.4323945,el*3.1,log(r+500.)*.45),0.); /* puffs of even size in the view, so low cloud keeps lumps where the world noise is squeezed into streaks */ float av=smoothstep(1.1,.6,el); er+=((1.-e.y)*.55+(1.-e.z)*.45-.45)*mix(.95,.28,av)+((1.-e2.y)-.45)*mix(.36,.05,av)+((1.-a.y)*.45+(1.-a.z)*.35+(1.-a.w)*.20-.45)*1.35*av; }
@@ -75,7 +75,7 @@ export class Sky {
        float p0=mix(hg(c,.80),hg(c,-.22),.32), p1=mix(hg(c,.45),.0796,.35), p2=mix(hg(c,.18),.0796,.6);
        if(t0<90000.){ float tm=min(t1,t0+18000.), N=float(uSteps), ds=(tm-t0)/N, t=t0+ds*rnd.x; float sl=min(uCloud.w*1.5/max(uSun.y,.1),3600.)/26.;
         for(int i=0;i<uSteps;i++,t+=ds){ vec3 p=d*t; float alt=length(vec3(p.x,p.y+RE,p.z))-RE, h=(alt-uCloud.z)/uCloud.w; vec3 wp=vec3(p.x,alt,p.z); float de=cloudD(wp,h,ds*.5,2); if(de<=.001) continue; float th=max(gP,0.);
-         float Tc=exp(-th*uCloud.w*uCloud.y*.0105*(1.-.75*h)), od=0.,ls=sl*(.9+.2*rnd.z); vec3 lp=wp; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; float lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,30.,1)*ls; ls*=1.8; } od*=SIG;
+         float Tc=exp(-th*min(uCloud.w*uCloud.y*.0105,4.6)*(1.-.75*h)), od=0.,ls=sl*(.9+.2*rnd.z); vec3 lp=wp; for(int j=0;j<5;j++){ vec3 mp=lp+uSun*ls*.5; lp+=uSun*ls; float lh=(mp.y-uCloud.z)/uCloud.w; if(lh>1.) break; od+=cloudD(mp,lh,30.,1)*ls; ls*=1.8; } od*=SIG;
          // three scattering orders: the first makes the bright edge, the others carry light into the body
          float b0=p0*exp(-od), b1=.50*p1*exp(-od*.30)+.40*p2*exp(-od*.10), e=de*SIG;
          vec3 amb=uAmbT*(.16+.58*Tc)+uAmbB*.10+sunV*.075*Tc; // sky light soaks through thin sheet, so thickness draws the grey belly

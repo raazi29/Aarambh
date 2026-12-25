@@ -15,7 +15,10 @@ function decks(b) {
   strip(-149.9, 116, 60, DECK, 0.03, 'deck', DECKR); strip(112.5, 148.6, 30, FCS, 0.05, 'deck', DECKR);
   b.collide(0, DECK - 0.25, 17, 37, 0.5, 266); b.collide(0, FCS - 0.25, -130.5, 37, 0.5, 36);
   // step between the decks
-  b.quad([-hb(112.5, FCS), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3); for (const sd of [-1, 1]) { const x = sd * (hb(112, DECK) - 0.95); b.stair(x, DECK, -106.4, x, FCS, -112.45, 0.9, { scolor: 0x8a4336, color: 0x6b352b }); }
+  b.quad([-hb(112.5, DECK), DECK, -112.5], [hb(112.5, DECK), DECK, -112.5], [hb(112.5, FCS), FCS, -112.5], [-hb(112.5, FCS), FCS, -112.5], 'paint', RED); b.collide(0, 16.1, -113, 34, 6.1, 0.3);
+  // the rising side plating between the main deck rail and the forecastle bulwark is solid
+  for (const sd of [-1, 1]) { for (let q = 102.4; q < 112.3; q += 1) { const x0 = hb(q + 1, DECK) - 0.16, x1 = hb(q, FCS) + 0.4; b.collide((sd * (x0 + x1)) / 2, 16.75, -(q + 0.5), x1 - x0, 7.5, 1.02); } b.collide(sd * (hb(113, FCS) + 0.1), 19.8, -113.25, 0.5, 1.4, 1.75); }
+  for (const sd of [-1, 1]) { const x = sd * (hb(112, DECK) - 0.95); b.stair(x, DECK, -106.4, x, FCS, -112.45, 0.9, { scolor: 0x8a4336, color: 0x6b352b }); }
 }
 function sideRails(b) {
   for (const sd of [-1, 1]) {
@@ -25,7 +28,7 @@ function sideRails(b) {
     // deck pipes and vents along the passage
     for (const [dx, y, r, c] of [[2.6, 13.35, 0.11, 0x6d3127], [2.9, 13.6, 0.08, 0x8b8f90], [2.75, 15.35, 0.07, 0x6d3127]]) { const q = []; for (let s = -142; s <= 106; s += 12) q.push([sd * (hb(s, DECK) - dx), y, -s]); b.path(q, r, 'paint', c, 6); }
   }
-  b.rail([[-hb(-149.8, DECK) + 0.1, DECK, 149.75], [hb(-149.8, DECK) - 0.1, DECK, 149.75]], { h: 1.1, sp: 2, color: 0x7a3a2e, mat: 'paint' });
+  b.rail([[-hb(-149.8, DECK) + 0.1, DECK, 149.75], [hb(-149.8, DECK) - 0.1, DECK, 149.75]], { h: 1.1, sp: 2, color: 0xd9d8d0, mat: 'white' }); for (const x of [-14.2, -7.1, 0, 7.1, 14.2]) { b.box(x, 15.32, 149.6, 0.62, 0.3, 0.22, 'white', 0xd9d8d0); b.box(x, 15.2, 149.72, 0.44, 0.16, 0.12, 'lamp', 0xffd29a); } b.bar(0, DECK, 149.9, 0, DECK + 5.2, 150.4, 0.05, 'white', 0xe2dfd6, 6);
 }
 const stackTop = (bay, k) => (bay.t ? bay.t[k] : 5);
 function hatches(b) {
@@ -97,8 +100,8 @@ function louver(b, x, y, z, w, h, ry, c = 0xb9a67e) { b.push(x, y, z, ry); b.box
 function superstructure(b) {
   // main block with a recessed base
   b.bb(-HX, DECK + 2.1, Zf, HX, BR - 0.35, Za, 'white', WHT, { solid: false }); b.bb(-HX, DECK, Zf, 7.98, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(8.92, DECK, Zf, HX, DECK + 2.1, Za, 'white', WHT, { solid: false }); b.bb(7.98, DECK, Zf, 8.92, DECK + 2.1, 74, 'white', WHT, { solid: false }); b.quad([7.98, DECK + 2.1, 74], [8.92, DECK + 2.1, 74], [8.92, DECK + 2.1, Za], [7.98, DECK + 2.1, Za], 'white', WHT); b.bb(7.98, DECK, 74, 8.92, DECK + 0.03, Za, 'deck', DGRN); // walls are re-registered for collision with the stairwell left open
-  for (const y of [1, 2, 3, 4, 5, 6]) { b.box(0, LV(y), Zf - 0.03, 2 * HX + 0.05, 0.05, 0.05, 'white', 0xc4c7c4); for (const sd of [-1, 1]) b.box(sd * (HX + 0.03), LV(y), (Zf + Za) / 2, 0.05, 0.05, Za - Zf, 'white', 0xc4c7c4); }
-  for (let k = 1; k < 7; k++) { windowRow(b, -HX + 1, HX - 1, LV(k) + 1.75, Zf, k === 6 ? 8 : 6, -1); for (const sd of [-1, 1]) sideWindows(b, Zf + 1.2, Za - 1.2, LV(k) + 1.75, sd * HX, 3, sd); }
+  for (const y of [1, 2, 3, 4, 5, 6]) { b.box(0, LV(y), Zf - 0.07, 2 * HX + 0.28, 0.13, 0.14, 'white', 0xc9cac5); b.box(0, LV(y) - 0.085, Zf - 0.05, 2 * HX + 0.2, 0.04, 0.1, 'black', 0x6a6c6a); for (const sd of [-1, 1]) b.box(sd * (HX + 0.07), LV(y), (Zf + Za) / 2, 0.14, 0.13, Za - Zf, 'white', 0xc9cac5); }
+  for (let k = 1; k < 7; k++) { windowRow(b, -HX + 1, HX - 1, LV(k) + 1.75, Zf, k === 6 ? 10 : 8, -1); for (const sd of [-1, 1]) sideWindows(b, Zf + 1.0, Za - 0.8, LV(k) + 1.75, sd * HX, 5, sd); }
   // bridge deck slab, wings with triangular brackets
   b.bb(-HX - 0.4, BR - 0.35, Zf - 2.4, HX + 0.4, BR, Za + 0.2, 'white', WHT, { solid: true }); b.bb(-HX - 0.35, BR, Zf - 2.35, HX + 0.35, BR + 0.02, Za + 0.15, 'deck', DGRN);
   const wz0 = Zf - 2.4, wz1 = Zf + 3.2, W = 18.3 + WX;
@@ -108,6 +111,14 @@ function superstructure(b) {
     for (const z of [wz0 + 0.5, wz1 - 0.9]) { b.quad([HX, BR - 4.6, z], [HX, BR - 0.4, z], [W - 0.4, BR - 0.4, z], [W - 0.4, BR - 1.0, z], 'white', WHT); b.quad([HX, BR - 4.6, z + 0.4], [W - 0.4, BR - 1.0, z + 0.4], [W - 0.4, BR - 0.4, z + 0.4], [HX, BR - 0.4, z + 0.4], 'white', WHT); b.quad([HX, BR - 4.6, z], [W - 0.4, BR - 1.0, z], [W - 0.4, BR - 1.0, z + 0.4], [HX, BR - 4.6, z + 0.4], 'white', WHT); }
     b.rail([[W, BR, wz1 - 0.05], [HX + 0.35, BR, wz1 - 0.05], [HX + 0.35, BR, Za + 0.1]], { h: 1.12 }); b.torus(W + 0.02, BR + 0.6, wz1 - 0.42, 0.27, 0.06, 'plastic', 0xe0521c, { ry: Math.PI / 2 }); b.pop();
   }
+}
+// open side galleries with rails and outside ladders, above head height over the side passage
+function galleries(b) {
+  const z0 = Zf + 4.6, z1 = Za - 0.05, X = HX + 1.3; for (const sd of [-1, 1]) { b.push(0, 0, 0, 0, 0, 0, new THREE.Vector3(sd, 1, 1));
+    for (let k = 2; k < 7; k++) { const y = LV(k); b.bb(HX, y - 0.14, z0, X, y, z1, 'white', WHT, { solid: false }); b.bb(HX, y, z0 + 0.04, X - 0.04, y + 0.015, z1 - 0.04, 'deck', DGRN, { solid: false }); b.bb(X - 0.02, y - 0.2, z0, X + 0.04, y + 0.06, z1, 'white', 0xc9cac5, { solid: false }); b.rail([[HX + 0.05, y, z0 + 0.05], [X - 0.03, y, z0 + 0.05], [X - 0.03, y, z1 - 0.05], [HX + 0.05, y, z1 - 0.05]], { h: 1.08, sp: 1.5, solid: false });
+      for (const z of [z0 + 0.4, (z0 + z1) / 2, z1 - 0.5]) b.bar(HX, y - 1.1, z, X - 0.1, y - 0.14, z, 0.05, 'white', WHT, 5); bulkhead(b, HX + 0.12, y + 2.5, z0 + 1.0); bulkhead(b, HX + 0.12, y + 2.5, z1 - 1.0); b.box(HX + 0.1, y + 0.9, k % 2 ? z1 - 0.7 : z0 + 0.7, 0.2, 0.6, 0.46, 'paint', 0xb02418);
+      if (k < 6) { const a = k % 2 ? z0 + 1.6 : z1 - 1.6, e = k % 2 ? z0 + 6.4 : z1 - 6.4, H = LV(k + 1) - y; for (const dx of [0.42, 1.12]) { b.bar(HX + dx, y + 0.02, a, HX + dx, y + H, e, 0.075, 'white', 0xd9d8d0, 4); b.bar(HX + dx, y + 1.0, a, HX + dx, y + H + 1.0, e, 0.024, 'white', WHT, 5); for (let i = 0; i <= 4; i++) { const t = i / 4; b.bar(HX + dx, y + H * t, a + (e - a) * t, HX + dx, y + H * t + 1.0, a + (e - a) * t, 0.02, 'white', WHT, 5); } } for (let i = 1; i < 14; i++) b.box(HX + 0.77, y + (H * i) / 14, a + ((e - a) * i) / 14, 0.68, 0.035, 0.24, 'galv', 0x777c7b, { solid: false }); } }
+    b.pop(); }
 }
 // aft balconies with switchback stairs, both sides of the funnel casing
 function balconies(b) {
@@ -154,11 +165,11 @@ export function wheelhouseOutline() { const { zf, x1, x2, zs, za } = WH; return 
 function wheelhouse(b, bi) {
   const o = wheelhouseOutline(), S0 = WH.sill, H0 = WH.head, top = ROOF; const t = 0.16; const W2 = 0xd9dbd8;
   const wall = (p, q, wins, door) => { // segment p->q (port to starboard order seen from above), wins: [[t0,t1]...] glazed spans in metres
-    const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx); b.push(p[0], 0, p[1], ry); bi.push(p[0], 0, p[1], ry); const put = (x0, x1, y0, y1, solid = true) => { if (x1 - x0 < 0.01) return; b.bb(x0, y0, 0, x1, y1, t * 0.5, 'white', W2, { solid }); bi.bb(x0, y0, t * 0.5, x1, y1, t, 'clean', 0x8e897d, { solid: false }); };
+    const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx); b.push(p[0], 0, p[1], ry); bi.push(p[0], 0, p[1], ry); const put = (x0, x1, y0, y1, solid = true) => { if (x1 - x0 < 0.01) return; b.bb(x0, y0, 0, x1, y1, t * 0.5, 'white', W2, { solid }); bi.bb(x0, y0, t * 0.5, x1, y1, t, 'clean', 0x7f7a6e, { solid: false }); };
     if (!wins.length) put(-0.02, l + 0.02, BR, top); else { if (door) { put(-0.02, door[0], BR, S0); put(door[1], l + 0.02, BR, S0); } else put(-0.02, l + 0.02, BR, S0); put(-0.02, l + 0.02, H0, top); let x = -0.02; const seg = (a, c) => { if (door && door[0] >= a - 0.03 && door[1] <= c + 0.03) { put(a, door[0], S0, H0); put(door[1], c, S0, H0); put(door[0], door[1], BR + 2.08, H0); } else put(a, c, S0, H0); }; for (const w of wins) { seg(x, w[0]); x = w[1]; } seg(x, l + 0.02); b.collide(l / 2, (S0 + H0) / 2, t / 2, l, H0 - S0, t); }
     for (const w of wins) { // rounded steel frames with bolts, inside and out
       const fw = 0.075, r = 0.13; const fr = (B, z0, z1, mat, c) => { const x0 = w[0], x1 = w[1]; B.bb(x0, S0, z0, x0 + fw, H0, z1, mat, c, { solid: false }); B.bb(x1 - fw, S0, z0, x1, H0, z1, mat, c, { solid: false }); B.bb(x0, S0, z0, x1, S0 + fw, z1, mat, c, { solid: false }); B.bb(x0, H0 - fw, z0, x1, H0, z1, mat, c, { solid: false }); for (const [cx, cy, a] of [[x0 + fw + r, S0 + fw + r, Math.PI], [x1 - fw - r, S0 + fw + r, 1.5 * Math.PI], [x1 - fw - r, H0 - fw - r, 0], [x0 + fw + r, H0 - fw - r, Math.PI / 2]]) { const n = 6; for (let i = 0; i < n; i++) { const a0 = a + (i / n) * Math.PI / 2, a1 = a + ((i + 1) / n) * Math.PI / 2; const px = cx + (Math.cos(a + Math.PI / 4) > 0 ? r : -r), py = cy + (Math.sin(a + Math.PI / 4) > 0 ? r : -r); const A = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r], C = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r]; B.quad([px, py, z1], [A[0], A[1], z1], [C[0], C[1], z1], [px, py, z1], mat, c); B.quad([px, py, z0], [C[0], C[1], z0], [A[0], A[1], z0], [px, py, z0], mat, c); B.quad([A[0], A[1], z0], [C[0], C[1], z0], [C[0], C[1], z1], [A[0], A[1], z1], mat, c); } } };
-      fr(b, -0.05, -0.044, 'paint', 0x8b8d89); fr(bi, -0.044, t + 0.035, 'clean', 0x676b6e); { const gk = 0.018, x0 = w[0] + 0.075, x1 = w[1] - 0.075, y0 = S0 + 0.075, y1 = H0 - 0.075; bi.bb(x0, y0 + 0.13, t + 0.02, x0 + gk, y1 - 0.13, t + 0.037, 'rubber', 0x1c1e20, { solid: false }); bi.bb(x1 - gk, y0 + 0.13, t + 0.02, x1, y1 - 0.13, t + 0.037, 'rubber', 0x1c1e20, { solid: false }); bi.bb(x0 + 0.13, y0, t + 0.02, x1 - 0.13, y0 + gk, t + 0.037, 'rubber', 0x1c1e20, { solid: false }); bi.bb(x0 + 0.13, y1 - gk, t + 0.02, x1 - 0.13, y1, t + 0.037, 'rubber', 0x1c1e20, { solid: false }); for (const [cx, cy, a] of [[x0 + 0.13, y0 + 0.13, Math.PI], [x1 - 0.13, y0 + 0.13, 1.5 * Math.PI], [x1 - 0.13, y1 - 0.13, 0], [x0 + 0.13, y1 - 0.13, Math.PI / 2]]) for (let i = 0; i < 6; i++) { const P = (r, j) => [cx + Math.cos(a + (j / 6) * Math.PI / 2) * r, cy + Math.sin(a + (j / 6) * Math.PI / 2) * r, t + 0.037]; bi.quad(P(0.112, i), P(0.1305, i), P(0.1305, i + 1), P(0.112, i + 1), 'rubber', 0x1c1e20); } } for (let k = 0; k < 2; k++) { const n = Math.round((w[1] - w[0]) / 0.17); for (let i = 1; i < n; i++) bi.cyl(w[0] + (i * (w[1] - w[0])) / n, k ? H0 - 0.035 : S0 + 0.035, t + 0.04, 0.008, 0.008, 0.008, 6, 'clean', 0x4a4d50, { rx: Math.PI / 2 }); const m = Math.round((H0 - S0) / 0.17); for (let i = 1; i < m; i++) bi.cyl(k ? w[1] - 0.035 : w[0] + 0.035, S0 + (i * (H0 - S0)) / m, t + 0.04, 0.008, 0.008, 0.008, 6, 'clean', 0x4a4d50, { rx: Math.PI / 2 }); }
+      fr(b, -0.05, -0.044, 'paint', 0x8b8d89); fr(bi, -0.044, t + 0.035, 'clean', 0x55595a); { const gk = 0.018, x0 = w[0] + 0.075, x1 = w[1] - 0.075, y0 = S0 + 0.075, y1 = H0 - 0.075; bi.bb(x0, y0 + 0.13, t + 0.02, x0 + gk, y1 - 0.13, t + 0.037, 'rubber', 0x2b2e30, { solid: false }); bi.bb(x1 - gk, y0 + 0.13, t + 0.02, x1, y1 - 0.13, t + 0.037, 'rubber', 0x2b2e30, { solid: false }); bi.bb(x0 + 0.13, y0, t + 0.02, x1 - 0.13, y0 + gk, t + 0.037, 'rubber', 0x2b2e30, { solid: false }); bi.bb(x0 + 0.13, y1 - gk, t + 0.02, x1 - 0.13, y1, t + 0.037, 'rubber', 0x2b2e30, { solid: false }); for (const [cx, cy, a] of [[x0 + 0.13, y0 + 0.13, Math.PI], [x1 - 0.13, y0 + 0.13, 1.5 * Math.PI], [x1 - 0.13, y1 - 0.13, 0], [x0 + 0.13, y1 - 0.13, Math.PI / 2]]) for (let i = 0; i < 6; i++) { const P = (r, j) => [cx + Math.cos(a + (j / 6) * Math.PI / 2) * r, cy + Math.sin(a + (j / 6) * Math.PI / 2) * r, t + 0.037]; bi.quad(P(0.112, i), P(0.1305, i), P(0.1305, i + 1), P(0.112, i + 1), 'rubber', 0x2b2e30); } } for (let k = 0; k < 2; k++) { const n = Math.round((w[1] - w[0]) / 0.17); for (let i = 1; i < n; i++) bi.cyl(w[0] + (i * (w[1] - w[0])) / n, k ? H0 - 0.035 : S0 + 0.035, t + 0.04, 0.008, 0.008, 0.008, 6, 'clean', 0x4a4d50, { rx: Math.PI / 2 }); const m = Math.round((H0 - S0) / 0.17); for (let i = 1; i < m; i++) bi.cyl(k ? w[1] - 0.035 : w[0] + 0.035, S0 + (i * (H0 - S0)) / m, t + 0.04, 0.008, 0.008, 0.008, 6, 'clean', 0x4a4d50, { rx: Math.PI / 2 }); }
     }
     b.pop(); bi.pop(); return { p, ry, l, wins };
   };
@@ -235,7 +246,7 @@ function sternGear(b) { b.push(0, DECK, 0); winch(b, -11, 147.0, 0, 0.8); winch(
 function rudder(b) { b.box(0, -5.0, 147.2, 0.9, 11.2, 5.4, 'paint', 0x7c3527, { bev: 0.4 }); b.cyl(0, 0.4, 146.4, 0.5, 0.6, 2.4, 14, 'paint', 0x7c3527); b.box(0, -6.4, 138, 1.6, 4, 9, 'paint', 0x7c3527, { bev: 0.7 }); b.cyl(0, -7.2, 142.2, 0.5, 0.95, 2.2, 16, 'brass', 0xa88440, { rx: Math.PI / 2 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; b.push(0, -7.2, 142.4, 0, 0, a); b.box(0, 2.3, 0, 1.6, 3.9, 0.12, 'brass', 0xa88440, { ry: 0.55, bev: 0.05 }); b.pop(); } }
 
 export function outfit(b, bi) {
-  decks(b); sideRails(b); hatches(b); foredeck(b); superstructure(b); balconies(b); funnel(b); boats(b); const glazed = wheelhouse(b, bi); island(b); wings(b); sternGear(b); rudder(b);
+  decks(b); sideRails(b); hatches(b); foredeck(b); superstructure(b); galleries(b); balconies(b); funnel(b); boats(b); const glazed = wheelhouse(b, bi); island(b); wings(b); sternGear(b); rudder(b);
   // superstructure walls for walking: leave door openings into the stairwell on every level
   for (let k = 0; k < 7; k++) { const y0 = LV(k), y1 = LV(k + 1) - 0.4; const h = y1 - y0, yc = y0 + h / 2; b.collide(0, yc, Zf, 2 * HX, h, 0.2); for (const sd of [-1, 1]) b.collide(sd * HX, yc, (Zf + Za) / 2, 0.2, h, Za - Zf); }
   return glazed;

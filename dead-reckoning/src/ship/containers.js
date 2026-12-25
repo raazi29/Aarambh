@@ -19,7 +19,7 @@ export function logoAtlas() {
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return (atlas = t);
 }
 // weathered liveries: [colour, weight]
-const PAL = [[[0.22, 0.058, 0.034], 24], [[0.27, 0.085, 0.046], 16], [[0.15, 0.042, 0.028], 14], [[0.022, 0.055, 0.098], 9], [[0.050, 0.120, 0.170], 9], [[0.36, 0.345, 0.30], 10], [[0.22, 0.255, 0.265], 12], [[0.33, 0.150, 0.065], 4], [[0.34, 0.235, 0.11], 1], [[0.050, 0.15, 0.165], 6], [[0.12, 0.22, 0.24], 8], [[0.055, 0.110, 0.070], 2], [[0.13, 0.045, 0.030], 4]];
+const PAL = [[[0.23, 0.054, 0.034], 17], [[0.27, 0.080, 0.040], 14], [[0.15, 0.040, 0.027], 8], [[0.020, 0.052, 0.100], 11], [[0.045, 0.115, 0.180], 12], [[0.42, 0.405, 0.36], 13], [[0.24, 0.27, 0.28], 11], [[0.33, 0.128, 0.050], 6], [[0.33, 0.23, 0.10], 2], [[0.045, 0.155, 0.17], 5], [[0.13, 0.25, 0.29], 7], [[0.042, 0.105, 0.068], 4]];
 const TOT = PAL.reduce((a, p) => a + p[1], 0);
 export function pickColor(r) { let k = r() * TOT; for (const p of PAL) { k -= p[1]; if (k <= 0) return p[0]; } return PAL[0][0]; }
 
@@ -39,7 +39,7 @@ export function containerMaterial(o = {}) {
        { float id=floor(fract(seed*13.7)*16.); vec4 r=vec4(hs.z-1.95,hs.y-.62,1.55,.36); float m=txt(p,r,vec4(mod(id,4.)*.25,.7578+floor(id*.25)*.0605,mod(id,4.)*.25+.25,.7578+floor(id*.25)*.0605+.0605)); col=mix(col,dot(col,vec3(.3,.6,.1))>.16?vec3(.03):vec3(.55),m*.7); }
      } else if(abs(n.y)>.5){ // roof
        float ez=hs.z-abs(q.z), ex=hs.x-abs(q.x); frame=max(step(ez,.16),step(ex,.07)); float h=trap(q.z+seed,.209,d); float f=1.-smoothstep(.04,.10,px); if(frame<.5){ relief=.6; cBump.z=-d*.30*f; dk=mix(.96,mix(.90,1.02,h),f); } edge=min(ez,ex);
-       col=mix(col,vec3(dot(col,vec3(.33)))*1.05+.02,.04+.10*fract(seed*5.7)); // sun-bleached
+       col=mix(col,vec3(dot(col,vec3(.33)))*1.05+.02,.03+.08*fract(seed*5.7)); // sun-bleached
      } else { // ends
        bool door=(n.z>0.)==(vPar.z>.5); float ex=hs.x-abs(q.x), ey=min(q.y+hs.y,hs.y-q.y); edge=min(ex,ey); frame=max(step(ex,.10),max(step(hs.y-q.y,.11),step(q.y+hs.y,.15)));
        if(door){ float ax=abs(q.x); float gap=smoothstep(.022,.010,ax)+smoothstep(.02,.008,abs(ex-.12)); float bar=0.; float db=0.; for(int i=0;i<2;i++){ float bx=i==0?.30:.80; float t=(ax-bx)/.024; if(abs(t)<1.){ bar=1.; db=t*sign(q.x); } } float br=0.; for(int i=0;i<4;i++){ float by=-hs.y+.35+float(i)*.62; br=max(br,step(abs(q.y-by),.035)*step(min(abs(ax-.30),abs(ax-.80)),.075)); } float hd=step(abs(q.y+.28),.022)*step(abs(ax-.55),.22)*step(.5,frame<.5?1.:0.); float pn=step(.5,fract((q.y+hs.y)/.52))*0.; float rb=smoothstep(.03,.0,abs(fract((q.y+hs.y-.2)/.58)-.5)*.58-.02);
@@ -51,7 +51,7 @@ export function containerMaterial(o = {}) {
      vec3 cc=hs-abs(q); float cast_=step(max(cc.x,.0),.17)*step(cc.y,.125)*step(cc.z,.18); if(cast_>.5){ col*=.55; float hole=step(.05,abs(n.x)>.5?cc.z:cc.x)*step(abs(n.x)>.5?cc.z:cc.x,.12)*step(.03,cc.y)*step(cc.y,.09); col*=1.-hole*.9; }
      // weathering: streaks, grime, chalking, rust from seams and scrapes
      vec4 g1=tri(uGrunge,lp,n,.10), g2=tri(uGrunge,lp,n,.46), g3=tri(uGrunge,lp,n,1.7); vec2 sv=vec2((q.z+q.x)*.33+seed*3.,q.y*.10+seed); float st=texture(uNoise,sv).a; float st2=texture(uNoise,sv*vec2(2.9,1.7)).a; float up=abs(n.y);
-     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.15+.012,.12+.26*g1.b*wr); { float dn=texture(uNoise,vec2((q.z+q.x)*.21+seed*5.,q.y*.27+seed)).r; col*=.90+.22*dn; cBump.z+=(dn-.5)*.0; float bt=smoothstep(.55,.0,q.y+hs.y)*(1.-up); col=mix(col,col*vec3(.62,.52,.44),bt*(.35+.5*wr)); float run=smoothstep(.62,.88,st*.55+st2*.5)*smoothstep(-.6*hs.y,hs.y,q.y)*(1.-up); col=mix(col,vec3(.22,.10,.05),run*.42*wr); if(up>.5){ float pd=smoothstep(.50,.78,g2.r*.55+dn*.5); col=mix(col,col*vec3(.70,.62,.55),pd*.55); col*=1.-.25*smoothstep(.35,.0,min(hs.z-abs(q.z),(hs.x-abs(q.x))*2.)); } } col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.20*smoothstep(.45,.85,st)*(.4+wr); dk*=mix(.30,1.,smoothstep(-.01,max(.075,px*1.1),edge)); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
+     float wr=vPar.w; float lum=dot(col,vec3(.3,.6,.1)); col=mix(col,vec3(lum)*1.10+.006,.05+.22*g1.b*wr); { float dn=texture(uNoise,vec2((q.z+q.x)*.21+seed*5.,q.y*.27+seed)).r; col*=.90+.22*dn; cBump.z+=(dn-.5)*.0; float bt=smoothstep(.55,.0,q.y+hs.y)*(1.-up); col=mix(col,col*vec3(.62,.52,.44),bt*(.35+.5*wr)); float run=smoothstep(.62,.88,st*.55+st2*.5)*smoothstep(-.6*hs.y,hs.y,q.y)*(1.-up); col=mix(col,vec3(.22,.10,.05),run*.42*wr); if(up>.5){ float pd=smoothstep(.50,.78,g2.r*.55+dn*.5); col=mix(col,col*vec3(.70,.62,.55),pd*.55); col*=1.-.25*smoothstep(.35,.0,min(hs.z-abs(q.z),(hs.x-abs(q.x))*2.)); } } col*=.80+.34*g1.b+.10*(g2.b-.5); col*=1.-(1.-up)*.20*smoothstep(.45,.85,st)*(.4+wr); dk*=mix(mix(.30,.72,smoothstep(.08,.55,px)),1.,smoothstep(-.01,max(.075,min(px*1.1,.55)),edge)); col=mix(col,col*vec3(.72,.60,.50),(1.-up)*smoothstep(.6,.9,st2)*.55*wr);
      float ru=smoothstep(.12,.0,edge)*.34+g1.r*.42+g2.r*.44+(1.-up)*(st2-.5)*.22; ru=smoothstep(1.02-wr*.26,1.15-wr*.20,ru+frame*.08+(1.-dk)*.12); vec3 rc=mix(vec3(.21,.082,.034),vec3(.085,.036,.020),g3.b); col=mix(col,rc,ru*.86); float sc=smoothstep(.75,.95,g2.g)*step(.45,g1.g+wr*.3); col=mix(col,mix(rc,vec3(.3),.4),sc*.35);
      // occlusion from neighbouring stacks: iDep = depth below the neighbour's top on +x,-x,+z,-z (0 = open)
      float dep=n.x>.5?vDep.x:n.x<-.5?vDep.y:n.z>.5?vDep.z:n.z<-.5?vDep.w:-1.; float gp=abs(n.x)>.5?.20:2.1; if(dep>=0.){ float dd=max(0.,dep+hs.y-q.y); if(dep>.01) occl=mix(.03,1.,1./(1.+dd/gp*.9)); }
@@ -76,11 +76,11 @@ export function shadowProxy(list) { const M = new THREE.InstancedMesh(new THREE.
 // ship stowage plan. Returns visible boxes plus the bay table used for collision and lashing bridges.
 export const BAYS = []; for (let i = 0; i < 12; i++) BAYS.push({ s0: -59.4 + i * 14.6, fwd: true, i }); for (let i = 0; i < 4; i++) BAYS.push({ s0: -90.6 - CL - i * 14.6, fwd: false, i });
 export function stow(hbf, seed = 11) {
-  const r = rng(seed), out = []; const plan = [4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4], aft = [6, 6, 6, 6];
+  const r = rng(seed), out = []; const plan = [4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4], aft = [6, 6, 6, 5];
   BAYS.forEach(b => {
     const nMax = Math.min(14, Math.floor((2 * (Math.min(hbf(b.s0 + CL, 13), hbf(b.s0, 13)) + 0.35)) / ROW)); b.n = b.fwd && b.i === 11 ? Math.min(nMax, 10) : nMax; /* the foremost bay leaves the forecastle stairs clear */ const base = b.fwd ? plan[b.i] : aft[b.i]; b.t = [];
     // stacks vary in blocks of a few rows, like real stowage
-    let k = 0; while (k < b.n) { const w = 1 + Math.floor(r() * 5); const q = r(), v = q < 0.78 ? 0 : q < 0.97 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
+    let k = 0; while (k < b.n) { const w = 1 + Math.floor(r() * 5); const q = r(), v = b.fwd ? (q < 0.70 ? 0 : q < 0.93 ? -1 : -2) : q < 0.46 ? 0 : q < 0.80 ? -1 : -2; for (let j = 0; j < w && k < b.n; j++, k++) b.t.push(Math.max(1, base + v)); }
     b.x0 = (-(b.n - 1) / 2) * ROW; b.split = Array.from({ length: b.n }, () => r() < 0.2);
   });
   const sorted = BAYS.slice().sort((a, b) => a.s0 - b.s0); const topAt = (b, x) => { if (!b) return 0; const k = Math.round((x - b.x0) / ROW); return k < 0 || k >= b.n ? 0 : b.t[k]; };
@@ -91,7 +91,7 @@ export function stow(hbf, seed = 11) {
       for (let t = 0; t < T; t++) {
         const dp = h => (h > t ? (h - t - 1) * TIER + 0.02 : 0); const vis = t === T - 1 || tl <= t || tr <= t || t >= T - 3 || !nf || !na || tf <= t + 1 || ta <= t + 1; if (!vis && !b.split[k]) continue;
         const parts = b.split[k] ? [[b.s0 + 3.03, 6.058], [b.s0 + CL - 3.03, 6.058]] : [[b.s0 + CL / 2, CL]];
-        for (const [sc, len] of parts) { const c = r() < 0.16 ? line : pickColor(r); const v = 0.82 + r() * 0.36; out.push({ x, y: BASE + t * TIER, z: -sc, len, col: c.map(q => q * v), logo: r() < 0.42 ? Math.floor(r() * 16) : -1, door: r() < 0.5 ? 1 : 0, wear: 0.25 + r() * r() * 0.95, seed: r(), dep: [dp(tr), dp(tl), dp(ta), dp(tf)] }); }
+        for (const [sc, len] of parts) { const c = r() < 0.16 ? line : pickColor(r); const v = 0.76 + r() * 0.42; out.push({ x, y: BASE + t * TIER, z: -sc, len, col: c.map(q => q * v), logo: r() < 0.58 ? Math.floor(r() * 16) : -1, door: r() < 0.5 ? 1 : 0, wear: 0.25 + r() * r() * 0.95, seed: r(), dep: [dp(tr), dp(tl), dp(ta), dp(tf)] }); }
       } }
   });
   return out;

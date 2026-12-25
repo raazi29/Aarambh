@@ -91,7 +91,7 @@ export function stow(hbf, seed = 11) {
       for (let t = 0; t < T; t++) {
         const dp = h => (h > t ? (h - t - 1) * TIER + 0.02 : 0); const vis = t === T - 1 || tl <= t || tr <= t || t >= T - 3 || !nf || !na || tf <= t + 1 || ta <= t + 1; if (!vis && !b.split[k]) continue;
         const parts = b.split[k] ? [[b.s0 + 3.03, 6.058], [b.s0 + CL - 3.03, 6.058]] : [[b.s0 + CL / 2, CL]];
-        for (const [sc, len] of parts) { const c = r() < 0.16 ? line : pickColor(r); const v = 0.62 + r() * 0.40; out.push({ x, y: BASE + t * TIER, z: -sc, len, col: c.map(q => q * v), logo: r() < 0.58 ? Math.floor(r() * 16) : -1, door: r() < 0.5 ? 1 : 0, wear: 0.25 + r() * r() * 0.95, seed: r(), dep: [dp(tr), dp(tl), dp(ta), dp(tf)] }); }
+        for (const [sc, len] of parts) { const c = r() < 0.16 ? line : pickColor(r); const v = 0.76 + r() * 0.42; out.push({ x, y: BASE + t * TIER, z: -sc, len, col: c.map(q => q * v), logo: r() < 0.58 ? Math.floor(r() * 16) : -1, door: r() < 0.5 ? 1 : 0, wear: 0.25 + r() * r() * 0.95, seed: r(), dep: [dp(tr), dp(tl), dp(ta), dp(tf)] }); }
       } }
   });
   return out;

@@ -61,7 +61,7 @@ void main(){
   float fr=clamp(fF.r,0.,1.), lc=smoothstep(.30,1.18,fF.g)*.92, wl=clamp(fF.a,0.,1.);
   float qF=fr*fr*.98, qL=pow(lc,.8)*.40*(.45+1.0*clump), qW=wl*wl*(3.-2.*wl)*.64*(.62+.55*clump)*mix(1.,.85,smoothstep(2.,4.,uHs))*uWakeK; float qB=0.;
   // white water thrown down around the bow by each burst: spreads outward, then thins to lace
-  if(abs(sp.x)<62.&&sp.z<-30.){ float s0=-sp.z, hb0=s0>138.?0.:texture(uHullTex,vec2((s0+152.)/304.,.36)).r, dd=s0>138.?length(vec2(sp.x,s0-138.)):abs(sp.x)-hb0; for(int i=0;i<4;i++){ vec4 b=uBurstS[i]; if(b.y<.01||b.x<=0.) continue; float a=b.x, ra=mix(5.,46.*mix(.7,1.75,b.w*b.w),1.-exp(-a*.55))*b.y; float al=smoothstep(-4.,6.,138.+4.-s0)*smoothstep(0.,1.,(s0-(34.-a*8.))/40.); float q=smoothstep(ra*1.15,ra*.35,dd+(dense-.5)*ra*.9)*al*smoothstep(.15,.9,a)*exp(-max(a-4.,0.)*.28); qB=max(qB,q*min(b.y,1.)); } }
+  if(abs(sp.x)<62.&&sp.z<-30.){ float s0=-sp.z, hb0=s0>138.?0.:texture(uHullTex,vec2((s0+152.)/304.,.36)).r, dd=s0>138.?length(vec2(sp.x,s0-138.)):abs(sp.x)-hb0; for(int i=0;i<4;i++){ vec4 b=uBurstS[i]; if(b.y<.01||b.x<=0.) continue; float a=b.x, ra=mix(5.,46.*mix(.7,2.1,b.w*b.w),1.-exp(-a*.60))*b.y; float al=smoothstep(-4.,6.,138.+4.-s0)*smoothstep(0.,1.,(s0-(24.-a*10.))/40.); float q=smoothstep(ra*1.15,ra*.35,dd+(dense-.5)*ra*.9)*al*smoothstep(.15,.9,a)*exp(-max(a-4.,0.)*.28); qB=max(qB,q*min(b.y,1.)); } }
   float q=1.-(1.-qF)*(1.-qL)*(1.-qW)*(1.-qB*.92); q=min(q,.97); float foam=0., thick=0., fine=.5, wmilk=1.-(1.-qW)*(1.-qB*.9)*(1.-qF*.35);
   float qS=streak*.62;
   if(q>.012||qS>.01){ vec2 fp=fw+(texture(uNoise,fw/117.).rg-.5)*10.+(texture(uNoise,fw/39.+.3).rg-.5)*3.4;

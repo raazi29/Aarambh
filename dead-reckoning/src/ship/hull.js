@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hb, stem, keel, DECK, FCS, T } from './hullform.js';
 import { patch } from '../core/shared.js';
-export const topY = s => { const k = Math.min(1, Math.max(0, (s - 109) / 9)); return DECK + (FCS + 1.15 - DECK) * k * k * (3 - 2 * k) + 0.9 * Math.max(0, (s - 122) / 28) ** 2; };
+export const topY = s => { const k = Math.min(1, Math.max(0, (s - 101.5) / 16.5)), e = 0.62 * k + 0.38 * k * k * (3 - 2 * k); return DECK + (FCS + 1.15 - DECK) * e + 0.9 * Math.max(0, (s - 122) / 28) ** 2; };
 const S = []; for (let s = -150; s < -100; s += 2.5) S.push(s); for (let s = -100; s < 60; s += 8) S.push(s); for (let s = 60; s < 104; s += 3) S.push(s); for (let s = 104; s <= 120; s += 1) S.push(s);
 
 // white markings: draught scales, bulb and thruster symbols, tug points. Atlas cells are painted once on a canvas.
@@ -56,6 +56,7 @@ export function makeHull(q) {
     vec2 p2=vec2(s,q.y); float mk=0.; if(abs(q.x)>.4){ mk=max(mk,dec(p2,vec4(134.6-q.y*.0,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(115.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-138.,-8.,1.5,13.),vec4(.03,.0,.115,1.),sd)); mk=max(mk,dec(p2,vec4(-1.,-6.,1.5,13.),vec4(.03,.0,.115,1.),sd));
       mk=max(mk,dec(p2,vec4(126.2,4.2,2.3,2.0),vec4(.125,.0,.375,.25),-sd)); mk=max(mk,dec(p2,vec4(116.6,4.5,1.9,1.9),vec4(.39,.0,.61,.25),sd)); for(int i=0;i<4;i++) mk=max(mk,dec(p2,vec4(82.-float(i)*52.,5.2,1.5,2.3),vec4(.68,.0,.86,.25),sd)); }
     if(s<-149.){ mk=max(mk,dec(vec2(q.x,q.y),vec4(-8.4,4.6,16.8,3.7),vec4(.17,.52,1.,.78),1.)); }
+    { float bt=smoothstep(4.6,3.2,q.y)*smoothstep(1.2,2.6,q.y); float sc=smoothstep(.52,.82,texture(uNoise,vec2(u*.021,q.y*.9)).g*.6+g2.g*.45)*bt; c=mix(c,vec3(.27,.20,.175),sc*.5); float fm=smoothstep(.60,.80,texture(uNoise,vec2(u*.05+.7,q.y*.018)).a)*smoothstep(3.2,5.,q.y)*smoothstep(10.5,7.,q.y); c*=1.-.38*fm; c=mix(c,vec3(.085,.09,.092),smoothstep(.6,.85,g2.g*.6+g3.g*.4)*fm*.5); }
     float worn=smoothstep(.15,.55,g2.r*.5+g3.b*.6); c=mix(c,vec3(.62,.62,.58),mk*(.55+.4*worn)*(1.-ru*.7));
     // mooring deck openings in the stern: deep recesses with a lit interior and rails
     vec2 op=vec2(0.); float hole=1e3; if(s<-149.4){ for(int i=-2;i<=2;i++) hole=min(hole,box2(vec2(q.x-float(i)*6.6,q.y-10.35),vec2(i==0?1.9:2.35,1.0),.35)); op=vec2(q.x,q.y-9.35); } else if(s<-134.&&abs(q.x)>8.){ for(int i=0;i<3;i++) hole=min(hole,box2(vec2(s+137.6+float(i)*4.1,q.y-10.35),vec2(1.35,1.0),.35)); op=vec2(s,q.y-9.35); }

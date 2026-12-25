@@ -62,3 +62,6 @@ html,body{margin:0;height:100%;background:#0c1722;overflow:hidden;touch-action:n
 #load{position:fixed;inset:0;background:#0c1722;color:#dfe8ee;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Roboto Condensed','Arial Narrow',sans-serif;z-index:20;transition:opacity .8s}#load.off{opacity:0;pointer-events:none}#load h1{font-size:clamp(30px,5vw,72px);margin:0 0 .3em;letter-spacing:.03em}#load p{margin:0 0 1em;color:#a9c6dd}
 .bar{width:min(320px,60vw);height:3px;background:#22384c;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#8cc3e8;transition:width .3s}
 @media (prefers-reduced-motion:reduce){#load,#say{transition:none}}
+/* short screens (a phone on its side): the start menu goes in two columns so that all of it fits */
+@media(max-height:480px) and (orientation:landscape){#menu.on{display:grid;grid-template-columns:repeat(2,minmax(0,290px));justify-content:start;align-content:center;gap:8px 10px;padding-right:6vw;overflow-y:auto}#menu h1,#menu p{grid-column:1/-1}#menu h1{font-size:30px}#menu p{margin:0 0 4px}#menu button{min-width:0;width:100%;padding:8px 12px}}
+@media(max-height:640px){#menu.on{overflow-y:auto}}

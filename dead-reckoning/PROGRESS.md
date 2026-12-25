@@ -170,5 +170,8 @@ rain fix came after the 38 checks; the camera and storm part was run again after
   puffs in shot 7; compass dome shows no card in shot 8; a green buoy touches the far anchor in shot 3.
 - Found in motion, not in stills: raindrops thinner than a pixel had negative opacity and painted black. Clamped.
 - Known: a sudden jump in wind shows a straight seam in the sky while the clouds are redrawn.
+- Opened the public address in a browser with no login, on desktop and phone screens: it loads and shows no errors. The start
+  menu was cut off on a phone held sideways; it now goes in two columns and fits on seven screen sizes from 320 to 1280 wide.
+- Poly Haven's list of assets can be reached from here now; its download server has not been tested with a real file.
 
 <!-- LOG -->

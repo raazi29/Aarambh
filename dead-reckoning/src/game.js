@@ -58,7 +58,7 @@ export class Game {
     const mesh = (this.dome = new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 1000; this.scene.add(mesh); this.domeR = mesh;
   }
   // ---- simulation -------------------------------------------------------
-  setSea() { this.wake.rough = Math.min(1, Math.max(0, (this.w.hs - 1.6) / 2.6)); const w = this.w, a = w.crossA, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
+  setSea() { this.wake.arm = this.w.wakeK; this.wake.rough = Math.min(1, Math.max(0, (this.w.hs - 1.6) / 2.6)); const w = this.w, a = w.crossA, d = [w.windTo[0] * Math.cos(a) - w.windTo[1] * Math.sin(a), w.windTo[0] * Math.sin(a) + w.windTo[1] * Math.cos(a)]; // long sea plus a younger, steeper sea crossing it at 24 degrees
     this.sim.setSea({ hs: w.hs * Math.sqrt(1 - w.cross * w.cross), tp: w.tp * 0.94, gamma: 3.0, smax: w.smax, tail: w.tail, dir: w.windTo }, { hs: w.hs * w.cross * w.young, tp: w.tp * 0.64, gamma: 2.2, smax: 9, tail: w.tail, dir: d }, this.depth || 200); }
   vessels() { const s = this.state; const list = [{ x: s.x, z: s.z, psi: s.psi, u: s.u, L: 300, B: 37, ship: true, bowAmp: s.bowAmp, kappa: 0, wash: Math.abs(s.rpm) / 90, stem: STEMW }]; if (this.traffic) for (const t of this.traffic.wakes()) list.push(t); return list; }
   simulate(dt) {

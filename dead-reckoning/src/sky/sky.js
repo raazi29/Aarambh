@@ -79,7 +79,7 @@ export class Sky {
          // three scattering orders: the first makes the bright edge, the others carry light into the body
          float b0=p0*exp(-od), b1=.50*p1*exp(-od*.30)+.40*p2*exp(-od*.10), e=de*SIG;
          vec3 amb=uAmbT*(.16+.58*Tc)+uAmbB*.10+sunV*.075*Tc; // sky light soaks through thin sheet, so thickness draws the grey belly
-         vec3 S=(mix(sunV,uSunC,.45)*b0*(1.-.65*uHaze.z)+mix(sunV,uSunC,.25)*b1)*12.566*.36+amb*vec3(.62,.68,.84);
+         vec3 S=(mix(sunV,uSunC,.45)*b0*(1.-.65*uHaze.z)+mix(sunV,uSunC,.25)*b1)*12.566*.36+amb*vec3(.59,.70,.82);
          float Ts=exp(-e*ds); L+=T*S*(1.-Ts); float w=T*(1.-Ts); dist+=t*w; wsum+=w; T*=Ts; if(T<.012) break; } }
        // aerial perspective
        float cd=wsum>0.?dist/wsum:t0; float fog=1.-exp(-pow(cd*uHaze.x,1.15)); vec3 hz=texture(uLut,vec2(vUv.x,max(vUv.y,.09))).rgb*gloom; float A=1.-T; vec3 fgc=mix(hz,uAmbB*1.1,uHaze.y); L=mix(L,fgc*A,fog); sky=mix(sky,fgc,fog*uHaze.z);

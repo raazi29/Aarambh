@@ -60,7 +60,9 @@ export class Sky {
        for(int i=0;i<N;i++){ float f=(float(i)+1.)/float(N); float s1=L*f*f; float ds=s1-s0; float s=(s0+s1)*.5; s0=s1; float r=RE+2.; float h=sqrt(r*r+s*s+2.*r*s*d.y)-RE; vec3 up=normalize(vec3(0.,r,0.)+d*s); float mu=dot(up,uSun); vec3 dn=dens(max(h,0.)); vec3 e=ext(dn); vec3 st=sunT(max(h,0.),mu); 
          vec3 sc=BR*dn.x, sm=vec3(uMie)*dn.y; vec3 ms=mix(st,sunT(max(h,0.)+6000.,mu+.12),.55)*.105; vec3 In=(sc*pr+sm*pm)*st+(sc+sm)*ms*(1.+1.2*exp(-h/6000.)); vec3 Tr=exp(-e*ds); S+=T*In*(1.-Tr)/max(e,vec3(1e-9)); T*=Tr; }
        o=vec4(S*uSunE,1.); }`);
-    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec2 uCon; uniform vec4 uHaze; uniform float uGlow,uMood,uStormy; uniform float uSeed,uCirrus,uShaft,uShSize; uniform int uSteps; layout(location=0) out vec4 o;
+    this.pPano = gp.program('pano', `${PANO}${HASH}${ATMO}${CLOUD} uniform sampler2D uLut,uShadow; uniform vec3 uSun,uSunC,uAmbT,uAmbB; uniform vec2 uCon; uniform vec4 uHaze; uniform float uGlow,uMood,uStormy; uniform float uSeed,uCirrus,uShaft,uShSize; uniform int uSteps; uniform vec2 uMass; layout(location=0) out vec4 o;
+      // billows laid out in the view, not on the ground plane: under a storm deck the eye sees rounded masses down to a few degrees above the sea
+      float bill(vec3 q){ vec4 a=textureLod(uN3,q,0.), b=textureLod(uN3,vec3(q.xy*2.,q.z)+.37,0.), e=textureLod(uN3,vec3(q.xy*5.,q.z)+.71,0.); return (1.-a.y)*.50+(1.-b.y)*.31+(1.-e.y)*.19; }
       const vec3 LW=vec3(.24,.62,.14); const float SIG=.017;
       void main(){ vec3 d=panoToDir(vUv); float c=dot(d,uSun); float up=max(d.y,0.);
        vec3 gloom=mix(vec3(1.),mix(mix(mix(vec3(.46,.50,.55),vec3(.13,.145,.165),uStormy),mix(vec3(.50,.54,.59),vec3(.30,.33,.37),uStormy),smoothstep(.0,.05,d.y)),vec3(.80),smoothstep(.03,.34,d.y))*(1.+.7*pow(max(c,0.),10.)),uHaze.z);
@@ -86,7 +88,15 @@ export class Sky {
        float farC=smoothstep(35000.,88000.,t0)*max(uHaze.z,min(uCloud.x*1.3,.85)); L=mix(L,fgc,farC); T*=1.-farC; L*=mix(1.,.50+.30*smoothstep(.05,.5,d.y)*(1.-T)+.5*pow(max(c,0.),14.),uHaze.z);
        // broad light and dark masses
        { vec2 mp=(d*max(t0,1.)).xz+uCloudOff.xz+uCamOff; float mb=textureLod(uN2,mp/vec2(31000.,24000.)+.13,0.).r*.62+textureLod(uN2,mp.yx/9800.+.51,0.).r*.38; float md=smoothstep(.34,.66,mb+.20*pow(max(c,0.),3.)-.06); L*=mix(1.,mix(.55,1.40,md),uMood*smoothstep(90000.,30000.,t0)); }
-       vec3 col=sky*T+L; float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.87,1.,1.14),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*pow(max(c*.5+.5,0.),44.)));
+       vec3 col=sky*T+L;
+       if(uMass.x>0.){ float el=asin(clamp(d.y,0.,1.)); vec3 q=vec3(atan(d.z,d.x)*.79577,el*2.3,uCloudOff.x*1.6e-5+.17); q.xy+=(textureLod(uN3,q+.4,0.).xy-.5)*.09;
+         float m=bill(q), rim=m-bill(q+vec3(0.,.045,0.)), nr=pow(max(c,0.),24.); float body=smoothstep(.40,.64,m);
+         float k=mix(1.38,.50,body*(1.-.55*nr))*(1.+clamp(rim*5.,-.45,.75)*(1.+nr)); col*=mix(1.,max(k,.2),uMass.x*smoothstep(.015,.10,d.y)); }
+       if(uMass.y>0.&&d.y>0.){ // rays fanning out of the break
+         vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))), sy=cross(sx,uSun); float th=atan(dot(d,sx),-dot(d,sy)), a=acos(clamp(c,-1.,1.));
+         float n=textureLod(uN2,vec2(th*.55,.37),1.).r*.45+textureLod(uN2,vec2(th*1.5,.71),1.).r*.33+textureLod(uN2,vec2(th*3.7,.13),1.).r*.22;
+         float b=smoothstep(.42,.66,n)*smoothstep(1.15,.35,abs(th))*smoothstep(.03,.16,a)*exp(-a*2.6)*(.45+.55*smoothstep(0.,.10,d.y)); col+=uCon.x*vec3(.90,1.,1.09)*b*uMass.y; }
+       float lc=dot(col,LW); col=mix(col,lc*mix(vec3(.87,1.,1.14),vec3(.975,1.,1.03),smoothstep(.5,2.2,lc/uCon.x)),uHaze.w*(1.-.9*pow(max(c*.5+.5,0.),44.)));
        { float ca=.5+.5*dot(normalize(d.xz+1e-5),normalize(uSun.xz+1e-5)); float lowB=exp(-up*9.); float g=min(uGlow*(lowB*lowB*(.03+.90*pow(ca,9.))+.45*pow(max(c,0.),34.)),1.); col*=mix(mix(vec3(1.),vec3(.985,.995,1.06),uGlow),vec3(1.26,.975,.70),g); }
        { float lr=max(dot(col,vec3(.3,.6,.1)),1e-4)/uCon.x; col*=pow(clamp(lr,.12,4.),uCon.y)*mix(1.,.92,uCon.y); }
        float skyT=T*(1.-ci*.7);
@@ -113,7 +123,7 @@ export class Sky {
     const e = od.map(v => Math.exp(-v)), l = e[0] * 0.35 + e[1] * 0.5 + e[2] * 0.15; return e.map(v => (v + (l - v) * (this.desat ?? 0.24)) * f);
   }
   uniforms(w, cam) {
-    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCSoft: w.csoft, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize, uGap: [Math.sin(w.sunAz), -Math.cos(w.sunAz), w.gap] };
+    return { uSun: w.sunDir, uSunE: w.sunE, uMie: w.mie, uN3: this.n3, uN2: this.tex.noise, uCloud: [w.cover, w.cdens, w.cbase, w.cthick], uCloud2: [w.cerode, w.cscale, w.roll, w.ctype], uCloudOff: this.off, uCSoft: w.csoft, uCamOff: [cam.x, cam.z], uShSize: this.shadowSize, uGap: [Math.sin(w.sunAz), -Math.cos(w.sunAz), w.gap], uMass: [w.mass, w.ray] };
   }
   // full = render the whole panorama now (loading / test mode); otherwise one strip per frame
   update(w, cam, dt, full = 0, skip = false) {

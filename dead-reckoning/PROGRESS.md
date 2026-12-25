@@ -98,10 +98,11 @@ Scored by a third reviewer on new screenshots; `shots/` holds these pictures. On
 - `node tools/motion.mjs OUTDIR`: records waves, bow spray, wake, walking and storm frame by frame.
 - `?bench`: frame rate on the machine it is opened on.
 
-Results on 24 December: 38 of 38 pass in `check.mjs` (25 for walking and hand controls), with no console errors. After the
-last visual fixes only its camera and command part was run again, and it passed. Phone layout: no small,
-overlapping or off-screen buttons. Motion: sea, bow, wake and walk were recorded; the storm clip was not reached
-before the time limit, and the jump figures were not saved, so those clips were judged by eye only.
+Results on 25 December, on the final version of round 3: 38 of 38 pass in `check.mjs` (25 walking and hand controls, 10 ship
+handling and storm levels, 3 camera and command runs), with no console errors. Phone layout: no small, overlapping or
+off-screen buttons. Motion: bow and wake clips recorded and viewed; the ship and camera move smoothly in the bow clip. They
+showed black dashes in rain, which are now fixed (53 black pixels in the test frame before, 1 after, none at force 12). The
+rain fix came after the 38 checks. Sea, walk and storm clips were not recorded again in this round.
 
 ## Blockers
 
@@ -167,5 +168,7 @@ before the time limit, and the jump figures were not saved, so those clips were 
   evenly; shot 1's bow splash is grainy columns; shot 4's water is too grey-brown; clouds in shots 3 and 7 smear sideways.
 - Smaller defects: the waterline steps along the hull near the stern in shot 2; stiff far-side bow wave and loose spray
   puffs in shot 7; compass dome shows no card in shot 8; a green buoy touches the far anchor in shot 3.
+- Found in motion, not in stills: raindrops thinner than a pixel had negative opacity and painted black. Clamped.
+- Known: a sudden jump in wind shows a straight seam in the sky while the clouds are redrawn.
 
 <!-- LOG -->

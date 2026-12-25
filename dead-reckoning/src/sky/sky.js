@@ -118,6 +118,11 @@ export class Sky {
   // full = render the whole panorama now (loading / test mode); otherwise one strip per frame
   update(w, cam, dt, full = 0, skip = false) {
     const { gp } = this; this._w = w;
+    { // a cut to another camera must not move the clouds, or old and new strips would not meet: only steady travel shifts them
+      const P = this.camP || (this.camP = { x: cam.x, z: cam.z, rx: 0, rz: 0 }), dx = cam.x - P.x, dz = cam.z - P.z; P.x = cam.x; P.z = cam.z;
+      if (full) P.rx = P.rz = 0; else if (dx * dx + dz * dz > 144) { P.rx -= dx; P.rz -= dz; }
+      cam = { x: cam.x + P.rx, z: cam.z + P.rz, view: cam.view };
+    }
     this.off.x -= w.windTo[0] * w.windMs * 1.6 * dt; this.off.z -= w.windTo[1] * w.windMs * 1.6 * dt; this.off.y += w.roll * dt * 6;
     const u = this.uniforms(w, cam); const nStrip = full ? 1 : this.strips;
     if (full || this.strip === 0) {
